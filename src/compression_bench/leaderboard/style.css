@@ -271,7 +271,8 @@ th {
   color: var(--muted);
 }
 th .tip,
-td .tip {
+td .tip,
+.reading .tip {
   text-decoration: underline dotted var(--faint);
   text-underline-offset: 4px;
   cursor: help;

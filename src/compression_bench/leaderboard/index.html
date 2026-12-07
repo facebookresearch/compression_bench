@@ -64,8 +64,14 @@
 
 <section class="reading">
   <h2>About</h2>
-  <p>Each task is one file, a real corpus. Inference is the agent writing a program that prints the file; evaluation
-  runs that program and scores its size.</p>
+  <p>Each task is a <i>corpus</i>: one real file to compress, such as a Wikipedia dump, minified JavaScript or raw
+  audio. An agent gets {{ budget }} to compress it as much as it can, with no internet access. Its output is a single
+  self-contained file, <code>submission.wasm</code>: a
+  <a class="tip" href="https://webassembly.org/" title="A compact, sandboxed binary format for programs. C, C++, Rust and other languages compile to it; it runs in browsers and in standalone runtimes like Wasmtime.">WebAssembly</a>
+  program that prints the corpus.</p>
+  <p>Because the program carries its own decompressor and data, its size is an upper bound on the corpus's
+  <a class="tip" href="https://en.wikipedia.org/wiki/Kolmogorov_complexity" title="The length of the shortest program that prints a given file. No algorithm can compute it, but every program that prints the file bounds it from above.">Kolmogorov
+  complexity</a>.</p>
   <div class="flow" role="group" aria-label="How a submission is made and scored">
     <div class="stage">
       <p class="stage-label"><b>Inference</b> the agent writes the program</p>
@@ -84,19 +90,32 @@
       </ol>
     </div>
   </div>
-  <p><b>Inference.</b> The agent finds the corpus under <code>/task/</code> and works in a container, with no internet,
-  for a fixed acting-time budget. It leaves exactly one file, <code>/workspace/submission.wasm</code>: a WebAssembly
-  program that prints the corpus. Nothing else is shipped, so the decompressor and the compressed data both have to
-  fit inside that file, and its size is an upper bound on the corpus's Kolmogorov complexity.</p>
-  <p><b>Evaluation.</b> The program runs on <code>{{ data.machine }}</code>, a deterministic Wasmtime configuration, in
-  a fresh container. It counts only if the output matches the corpus's pinned SHA-256 byte for byte. The score is the
-  reference codec's size divided by the program's size, so 1.0 ties the reference and higher is better.</p>
+  <p>Scoring runs the same program in a fresh container on <code>{{ data.machine }}</code>, a deterministic Wasmtime
+  configuration. If its output isn't exactly the corpus, byte for byte, or it runs past its fuel or memory limit, the
+  task scores zero. Otherwise the score is the reference codec's size divided by the program's size: 1.0 ties a strong
+  standard codec such as <code>xz -9e</code>, and higher is better.</p>
   <p>The {{ data.corpora | length }} corpora span text, code, logs, video, audio and neural network weights, so general
   modeling beats tuning for one domain.</p>
 </section>
 
 <section class="reading faq">
   <h2>FAQ</h2>
+  <details>
+    <summary>What is WebAssembly, and why use it?</summary>
+    <p><a href="https://webassembly.org/">WebAssembly</a> (Wasm) is a compact binary format for programs. It was built so
+    web browsers could run compiled code safely at near-native speed, and standalone runtimes like
+    <a href="https://wasmtime.dev/">Wasmtime</a> run it outside the browser too. Programs are written in an ordinary
+    language such as C, C++, Rust or Zig and compiled to a <code>.wasm</code> file, much as they would be compiled to an
+    executable.</p>
+    <p><b>Safety.</b> Every submission is untrusted code written by an agent. In Wasmtime it has no filesystem,
+    network or system calls, 10 GB of memory at most and a hard fuel cap. Its only way out is one host function, <code>env.emit(ptr, len)</code>, which streams
+    output bytes to the verifier.</p>
+    <p><b>Simplicity and determinism.</b> One <code>.wasm</code> file is both the decompressor and the compressed data:
+    there are no packaging rules, dynamic libraries or OS versions to game, and agents can use any language that
+    compiles to WebAssembly, or write it by hand in WAT, its text format. With NaN canonicalization on and threads and
+    relaxed SIMD off, <code>{{ data.machine }}</code> runs identically on every host, so the file's size is a
+    reproducible upper bound on the corpus's Kolmogorov complexity.</p>
+  </details>
   <details>
     <summary>How does this relate to the Hutter Prize and the Large Text Compression Benchmark?</summary>
     <p>The <a href="http://prize.hutter1.net/">Hutter Prize</a> and Matt Mahoney's
@@ -109,18 +128,6 @@
     bilingual Wikipedia text, a Chinese–English dictionary, minified JavaScript, Linux kernel headers, supercomputer
     logs, raw video frames, 24-bit audio and model weights). And every submission runs on one deterministic WebAssembly
     machine with a fixed instruction budget instead of a host-dependent Linux binary.</p>
-  </details>
-  <details>
-    <summary>Why WebAssembly?</summary>
-    <p><b>Safety.</b> Every submission is untrusted code written by an agent. In
-    <a href="https://wasmtime.dev/">Wasmtime</a> it has no filesystem, network or system calls, 10 GB of memory at
-    most and a hard fuel cap. Its only way out is one host function, <code>env.emit(ptr, len)</code>, which streams
-    output bytes to the verifier.</p>
-    <p><b>Simplicity and determinism.</b> One <code>.wasm</code> file is both the decompressor and the compressed data:
-    there are no packaging rules, dynamic libraries or OS versions to game, and agents can use any language that
-    compiles to WebAssembly (C, C++, Rust, Zig or hand-written WAT). With NaN canonicalization on and threads and
-    relaxed SIMD off, <code>{{ data.machine }}</code> runs identically on every host, so the file's size is a
-    reproducible upper bound on the corpus's Kolmogorov complexity.</p>
   </details>
   <details>
     <summary>How can I run this myself, and submit to the leaderboard?</summary>
