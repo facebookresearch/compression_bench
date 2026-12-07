@@ -1,0 +1,63 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+{% extends "base.html" %}
+{% set page = "model" %}
+{% block title %}{{ m.name }} · compression_bench{% endblock %}
+{% block main %}
+{% set ranked = data.overall | selectattr("rank") | list %}
+<a class="back" href="{{ home }}">← Leaderboard</a>
+<header class="page-head">
+  <h1>{{ m.name }}</h1>
+  <p class="lede">{% if m.provider %}{{ m.provider }} · {% endif %}{{ m.agent }} · <code>{{ m.model }}</code></p>
+  <dl class="stats">
+    <div><dt>Overall score</dt><dd>{% if m.reward %}<b class="accent">{{ m.reward | x }}</b> <span class="faint">rank {{ m.rank }} of {{ ranked | length }}</span>{% else %}<span class="faint">unranked · {{ m.runs | length }}/{{ data.active | length }} corpora</span>{% endif %}</dd></div>
+    <div><dt>Tokens</dt><dd>{{ m.tokens | si }}</dd></div>
+    <div><dt>Model calls</dt><dd>{{ "{:,}".format(m.calls) }}</dd></div>
+    <div><dt>Acting budget</dt><dd>{{ m.budget }} per corpus</dd></div>
+  </dl>
+</header>
+
+<div class="table-card scroll">
+  <table class="runs">
+    <thead>
+      <tr>
+        <th>Corpus</th>
+        <th class="num">Score</th>
+        <th class="num">Module size</th>
+        <th class="num"><span class="tip" title="Corpus size / module size · bits per corpus byte">Ratio · bpc</span></th>
+        {% for h in data.hours %}<th class="num at"><span class="tip" title="Best score within the first {{ h }} h of acting time">@{{ h }}h</span></th>{% endfor %}
+        <th class="num">Tokens</th>
+        <th class="num"><span class="tip" title="Wall time of the scored run; hover a cell for the share of the fuel cap it burned">Decode</span></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for c, r in m.runs %}
+      {% set href = "../corpora/" ~ c.name ~ ".html" %}
+      <tr data-href="{{ href }}">
+        <td><a class="model mono" href="{{ href }}">{{ c.name }}</a></td>
+        <td class="num score">{{ r.reward | x }}{% if not r.valid %} <span class="invalid">invalid</span>{% endif %}</td>
+        <td class="num">{{ r.module_bytes | size if r.module_bytes else "–" }}</td>
+        <td class="num">{% if r.ratio %}{{ "%.2f" | format(r.ratio) }}× · {{ "%.3f" | format(r.bpc) }}{% else %}–{% endif %}</td>
+        {% for v in r.at %}<td class="num at muted">{{ "%.3f" | format(v) if v else "–" }}</td>{% endfor %}
+        <td class="num muted">{{ r.tokens | si if r.tokens else "–" }}</td>
+        {% if r.seconds is not none %}<td class="num muted" title="{{ "%.0f" | format(100 * r.instructions / r.instruction_limit) }}% of the fuel cap">{{ "%.0f" | format(r.seconds) }} s</td>{% else %}<td class="num muted">–</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<section class="section">
+  <h2>Test-time compute</h2>
+  <p class="muted">Best score so far on each corpus against acting time. Dashed lines mark the reference (1.0) and cmix
+  v21 where it has been measured.</p>
+  <div class="panels" id="panels"></div>
+  <noscript><p class="muted">The curves need JavaScript.</p></noscript>
+</section>
+<script id="chart-data" type="application/json">{{ chart | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ root }}charts.js?v={{ assets['charts.js'] }}"></script>{% endblock %}

@@ -1,0 +1,172 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+{% extends "base.html" %}
+{% set page = "index" %}
+{% block brand %}<span></span>{% endblock %}
+{% block main %}
+{% set n = data.active | length %}
+{% set budget = data.overall | rejectattr("base") | map(attribute="budget") | unique | join(", ") %}
+<section class="hero">
+  <h1 class="wordmark">compression<span>_bench</span></h1>
+  <p class="question">How small a program can an agent write that prints a corpus exactly?</p>
+  <p class="lede">Given a real corpus, an agent writes a self-contained WebAssembly program that reproduces it byte for
+  byte. Smaller programs mean stronger compression.</p>
+</section>
+
+<section class="board">
+  <div class="board-meta">
+    <span>{{ n }} corpora · {{ budget }} acting budget · Updated {{ data.generated }}</span>
+  </div>
+  <div class="table-card">
+    <table class="lb">
+      <thead>
+        <tr>
+          <th class="rank">Rank</th>
+          <th>Model</th>
+          <th class="agent">Agent</th>
+          <th class="num"><span class="tip" title="Geometric mean over the {{ n }} corpora of reference bytes / module bytes">Score</span></th>
+          <th class="num tokens">Tokens</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in data.overall %}
+        {% if r.base %}
+        <tr class="base">
+          <td class="rank">—</td>
+          <td><span class="tip" title="{% for c in data.corpora if c.models %}{{ c.name }}: {{ c.reference_name }}{{ '' if loop.last else ' · ' }}{% endfor %}">{{ r.name }}</span></td>
+          <td class="agent"></td>
+          <td class="num score">{{ r.reward | x }}</td>
+          <td class="tokens"></td>
+        </tr>
+        {% else %}
+        {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
+        <tr data-href="{{ href }}">
+          <td class="rank{% if r.rank and r.rank <= 3 %} r{{ r.rank }}{% endif %}">{{ r.rank or "–" }}</td>
+          <td><a class="model" href="{{ href }}">{{ r.name }}</a>{% if r.provider %} <span class="provider">{{ r.provider }}</span>{% endif %}</td>
+          <td class="agent mono">{{ r.agent }}</td>
+          <td class="num score">{% if r.reward %}{{ r.reward | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
+          <td class="num tokens">{{ r.tokens | si }}</td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="board-meta caption">
+    <span>Click a model for per-corpus results and curves. Score = geometric mean of reference size / module size.</span>
+    <a href="corpora.html">All {{ data.corpora | length }} corpora →</a>
+  </div>
+</section>
+
+<section class="reading">
+  <h2>About</h2>
+  <p>Each task is one real corpus under <code>/task/</code>. An agent works in a container, with no internet, for a
+  fixed acting-time budget and leaves a single file, <code>/workspace/submission.wasm</code>: a WebAssembly program
+  that prints the corpus. The program carries its own decoder and data, so its size is an upper bound on the corpus's
+  Kolmogorov complexity.</p>
+  <ol class="flow" aria-label="How a submission is scored">
+    <li><b>Corpus</b><span>/task/, up to 1 GB</span></li>
+    <li><b>Agent</b><span>{{ budget }} in a sandbox</span></li>
+    <li><b>Program</b><span>submission.wasm: decoder + data</span></li>
+    <li><b>{{ data.machine.split("/")[-1] }}</b><span>emits the bytes</span></li>
+    <li><b>Score</b><span>reference / size</span></li>
+  </ol>
+  <p>Scoring runs the program on <code>{{ data.machine }}</code>, a deterministic Wasmtime configuration, in a fresh
+  container. It counts only if the output matches the corpus's pinned SHA-256 byte for byte. The score is the
+  reference codec's size divided by the program's size, so 1.0 ties the reference and higher is better.</p>
+  <p>The {{ data.corpora | length }} corpora span text, code, logs, video, audio and neural network weights, so general
+  modeling beats tuning for one domain.</p>
+</section>
+
+<section class="reading faq">
+  <h2>FAQ</h2>
+  <details>
+    <summary>How does this relate to the Hutter Prize and the Large Text Compression Benchmark?</summary>
+    <p>The <a href="http://prize.hutter1.net/">Hutter Prize</a> and Matt Mahoney's
+    <a href="http://mattmahoney.net/dc/text.html">Large Text Compression Benchmark</a>, along with classic suites
+    like the Calgary, Canterbury and Silesia corpora, made compression a concrete test of modeling. compression_bench
+    builds on that tradition: <code>enwik9</code> is in the suite, scored against the current Hutter Prize record
+    (110,793,128 bytes, decompressor included).</p>
+    <p>Three things differ. The contestants are autonomous agents with a fixed acting-time budget, not researchers
+    working over years. There are {{ data.corpora | length }} corpora across six modalities (English, Chinese and
+    bilingual Wikipedia text, a Chinese–English dictionary, minified JavaScript, Linux kernel headers, supercomputer
+    logs, raw video frames, 24-bit audio and model weights). And every submission runs on one deterministic WebAssembly
+    machine with a fixed instruction budget instead of a host-dependent Linux binary.</p>
+  </details>
+  <details>
+    <summary>Why WebAssembly?</summary>
+    <p><b>Safety.</b> Every submission is untrusted code written by an agent. In
+    <a href="https://wasmtime.dev/">Wasmtime</a> it has no filesystem, network or system calls, 10 GB of memory at
+    most and a hard fuel cap. Its only way out is one host function, <code>env.emit(ptr, len)</code>, which streams
+    output bytes to the verifier.</p>
+    <p><b>Simplicity and determinism.</b> One <code>.wasm</code> file is both the decompressor and the compressed data:
+    there are no packaging rules, dynamic libraries or OS versions to game, and agents can use any language that
+    compiles to WebAssembly (C, C++, Rust, Zig or hand-written WAT). With NaN canonicalization on and threads and
+    relaxed SIMD off, <code>{{ data.machine }}</code> runs identically on every host, so the file's size is a
+    reproducible upper bound on the corpus's Kolmogorov complexity.</p>
+  </details>
+  <details>
+    <summary>How can I run this myself, and submit to the leaderboard?</summary>
+    <p>Install with <code>uv</code>, rebuild a corpus from its pinned upstream source (checked against its SHA-256),
+    build the image and run:</p>
+    <pre><code>uv sync --extra agent
+uv run compression-bench download --downloads downloads/ --only cedict
+uv run --extra corpora compression-bench build-corpora --downloads downloads/ --out corpora/ --only cedict
+uv run compression-bench build-image --corpora corpora/ --only cedict
+uv run compression-bench run cedict -m &lt;litellm-model&gt; -o runs/mine --hours 12
+uv run compression-bench eval runs/mine
+uv run compression-bench export runs/mine</code></pre>
+    <p>Add <code>--executable podman</code> if you don't use Docker. To score another agent, write
+    <code>RUN_DIR/&lt;instance&gt;/run.json</code>, the final <code>submission.wasm</code> and optional
+    <code>snapshots/&lt;elapsed_sec&gt;.wasm</code>, then run <code>compression-bench eval RUN_DIR</code>. To appear
+    here, open a pull request adding your exported records under <code>results/&lt;corpus&gt;/</code>.</p>
+  </details>
+  <details>
+    <summary>How is the leaderboard scored, and what are the baselines?</summary>
+    <p>On each corpus, score = reference bytes / module bytes, so 1.00× ties the reference and higher is better. The
+    overall score is the geometric mean over all {{ n }} corpora; a model is ranked once it has a run on every one.
+    Each model and corpus counts one run: the longest budget, then the best final score.</p>
+    <p>Each modality has a strong standard codec as its reference: the Hutter Prize record for <code>enwik9</code>,
+    <code>xz -9e</code> for the other text, code and log corpora, lossless WebP for <code>tears_of_steel</code>,
+    <code>flac -8 -e -p</code> for <code>eroica</code> and OpenZL for <code>qwen_weights</code>. Apart from the Hutter
+    Prize record these are raw streams with no decoder, which flatters them slightly. Where it has been measured,
+    <code>cmix v21</code> appears on the corpus pages too.</p>
+  </details>
+  <details>
+    <summary>Can agents cheat, or does memorization break the benchmark?</summary>
+    <p>Every submission and snapshot is re-scored from scratch in a fresh container with no network, and counts only
+    if its output matches the pinned SHA-256 byte for byte. When it runs, the program cannot read
+    <code>/task/</code> or any file: it can only compute from the bytes inside <code>submission.wasm</code>.</p>
+    <p>Memorization is no shortcut either. Even if a model saw Wikipedia or the Linux headers in pretraining, its
+    program must still pack everything needed to reproduce the exact bytes. Turning prior knowledge into a shorter
+    self-contained program is real compression.</p>
+  </details>
+  <details>
+    <summary>What limits apply during a run and during decoding?</summary>
+    <p>The agent works until its acting-time budget runs out ({{ budget }}
+    here). There is no submit step: snapshots of <code>/workspace/submission.wasm</code> are taken along the way and
+    give the test-time compute curves.</p>
+    <p>When scored, a program gets up to 10 GB of linear memory and a fuel cap of about 10<sup>4</sup> instructions per
+    corpus byte, rounded up to a power of ten: 10<sup>11</sup> for <code>cedict</code> and
+    <code>plotly_min_js</code>, 10<sup>12</sup> for <code>linux_headers</code> and 10<sup>13</sup> for the rest.</p>
+  </details>
+  <details>
+    <summary>Why aren't the corpora in the repository?</summary>
+    <p>Together they are about 6.1 GB and come under different upstream licenses. Instead of redistributing them,
+    <code>compression-bench download</code> and <code>build-corpora</code> rebuild every file from pinned upstream
+    URLs and check its SHA-256 before it goes into the benchmark image.</p>
+  </details>
+</section>
+
+<section class="reading">
+  <a class="browse" href="corpora.html">
+    <span><b>Browse all {{ data.corpora | length }} corpora</b>
+    Wikipedia, code, logs, video, audio and model weights, with per-corpus results.</span>
+    <span class="arrow" aria-hidden="true">→</span>
+  </a>
+</section>
+{% endblock %}
