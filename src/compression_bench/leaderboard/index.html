@@ -64,19 +64,32 @@
 
 <section class="reading">
   <h2>About</h2>
-  <p>Each task is one real corpus under <code>/task/</code>. An agent works in a container, with no internet, for a
-  fixed acting-time budget and leaves a single file, <code>/workspace/submission.wasm</code>: a WebAssembly program
-  that prints the corpus. The program carries its own decoder and data, so its size is an upper bound on the corpus's
-  Kolmogorov complexity.</p>
-  <ol class="flow" aria-label="How a submission is scored">
-    <li><b>Corpus</b><span>/task/, up to 1 GB</span></li>
-    <li><b>Agent</b><span>{{ budget }} in a sandbox</span></li>
-    <li><b>Program</b><span>submission.wasm: decoder + data</span></li>
-    <li><b>{{ data.machine.split("/")[-1] }}</b><span>emits the bytes</span></li>
-    <li><b>Score</b><span>reference / size</span></li>
-  </ol>
-  <p>Scoring runs the program on <code>{{ data.machine }}</code>, a deterministic Wasmtime configuration, in a fresh
-  container. It counts only if the output matches the corpus's pinned SHA-256 byte for byte. The score is the
+  <p>Each task is one file, a real corpus. Inference is the agent writing a program that prints the file; evaluation
+  runs that program and scores its size.</p>
+  <div class="flow" role="group" aria-label="How a submission is made and scored">
+    <div class="stage">
+      <p class="stage-label"><b>Inference</b> the agent writes the program</p>
+      <ol>
+        <li><b>Corpus</b><span>one file under /task/, up to 1&nbsp;GB</span></li>
+        <li><b>Agent</b><span>{{ budget }} in an offline sandbox</span></li>
+        <li><b>submission.wasm</b><span>a single self-contained file</span></li>
+      </ol>
+    </div>
+    <div class="stage">
+      <p class="stage-label"><b>Evaluation</b> the program is run and scored</p>
+      <ol>
+        <li><b>{{ data.machine.split("/")[-1] }}</b><span>runs submission.wasm in a fresh container</span></li>
+        <li><b>Check</b><span>output matches the corpus byte for byte</span></li>
+        <li><b>Score</b><span>reference size / program size</span></li>
+      </ol>
+    </div>
+  </div>
+  <p><b>Inference.</b> The agent finds the corpus under <code>/task/</code> and works in a container, with no internet,
+  for a fixed acting-time budget. It leaves exactly one file, <code>/workspace/submission.wasm</code>: a WebAssembly
+  program that prints the corpus. Nothing else is shipped, so the decompressor and the compressed data both have to
+  fit inside that file, and its size is an upper bound on the corpus's Kolmogorov complexity.</p>
+  <p><b>Evaluation.</b> The program runs on <code>{{ data.machine }}</code>, a deterministic Wasmtime configuration, in
+  a fresh container. It counts only if the output matches the corpus's pinned SHA-256 byte for byte. The score is the
   reference codec's size divided by the program's size, so 1.0 ties the reference and higher is better.</p>
   <p>The {{ data.corpora | length }} corpora span text, code, logs, video, audio and neural network weights, so general
   modeling beats tuning for one domain.</p>
