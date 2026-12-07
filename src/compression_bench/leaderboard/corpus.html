@@ -27,13 +27,12 @@
   <table class="runs">
     <thead>
       <tr>
-        <th class="rank">Rank</th>
         <th>Model</th>
-        <th class="num">Score</th>
+        <th class="num">Score<small>higher is better</small></th>
         <th class="num">Module size</th>
         <th class="num"><span class="tip" title="Corpus size / module size · bits per corpus byte">Ratio · bpc</span></th>
         {% for h in data.hours %}<th class="num at"><span class="tip" title="Best score within the first {{ h }} h of acting time">@{{ h }}h</span></th>{% endfor %}
-        <th class="num">Tokens</th>
+        <th class="num">Tokens<small>lower is better</small></th>
         <th class="num"><span class="tip" title="Wall time of the scored run; hover a cell for the share of the fuel cap it burned">Decode</span></th>
       </tr>
     </thead>
@@ -41,7 +40,6 @@
     {% for r in c.rows %}
       {% if r.base %}
       <tr class="base">
-        <td class="rank">—</td>
         <td>{{ r.name }}</td>
         <td class="num score">{{ r.reward | x }}</td>
         <td class="num">{{ r.module_bytes | size }}</td>
@@ -51,8 +49,7 @@
       {% else %}
       {% set href = "../models/" ~ (r.model | urlencode) ~ ".html" %}
       <tr data-href="{{ href }}">
-        <td class="rank{% if r.rank and r.rank <= 3 %} r{{ r.rank }}{% endif %}">{{ r.rank or "–" }}</td>
-        <td><a class="model" href="{{ href }}">{{ r.name }}</a>{% if r.provider %} <span class="provider">{{ r.provider }}</span>{% endif %}</td>
+        <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
         <td class="num score">{{ r.reward | x }}{% if not r.valid %} <span class="invalid">invalid</span>{% endif %}</td>
         <td class="num">{{ r.module_bytes | size if r.module_bytes else "–" }}</td>
         <td class="num">{% if r.ratio %}{{ "%.2f" | format(r.ratio) }}× · {{ "%.3f" | format(r.bpc) }}{% else %}–{% endif %}</td>

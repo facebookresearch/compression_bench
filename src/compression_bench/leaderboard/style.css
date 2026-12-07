@@ -18,9 +18,6 @@
   --faint: #94a3b8;
   --accent: #2563eb;
   --accent-soft: #dbe6fe;
-  --gold: #ca8a04;
-  --silver: #64748b;
-  --bronze: #c2410c;
   --bad: #dc2626;
   /* Chart series slots in fixed order (validated light on #fff, dark on #12161f). */
   --c1: #2a78d6;
@@ -50,9 +47,6 @@
   --faint: #64748b;
   --accent: #6ea8fe;
   --accent-soft: #1c2b4a;
-  --gold: #eab308;
-  --silver: #94a3b8;
-  --bronze: #f97316;
   --bad: #f87171;
   --c1: #3987e5;
   --c2: #d95926;
@@ -233,9 +227,34 @@ main {
 .board-meta a:hover {
   text-decoration: underline;
 }
-.board-meta.caption {
-  margin: 12px 4px 0;
+.board-notes {
+  margin: 14px 4px 0;
   font-size: 13px;
+  color: var(--muted);
+}
+.board-notes p {
+  margin: 0 0 6px;
+}
+.board-notes .nw {
+  white-space: nowrap;
+}
+.board-notes b {
+  color: var(--text);
+  font-weight: 600;
+}
+.board-notes .more {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+.board-notes a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.board-notes a:hover {
+  text-decoration: underline;
 }
 .table-card {
   background: var(--surface);
@@ -270,6 +289,22 @@ th {
   letter-spacing: 0.08em;
   color: var(--muted);
 }
+th small {
+  display: block;
+  margin-top: 1px;
+  font: 400 11px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--faint);
+}
+td small.sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-style: normal;
+  white-space: normal;
+  color: var(--faint);
+}
 th .tip,
 td .tip,
 .reading .tip {
@@ -279,21 +314,6 @@ td .tip,
 }
 .num {
   text-align: right;
-}
-.rank {
-  width: 76px;
-  text-align: center;
-  color: var(--muted);
-  font-weight: 600;
-}
-.rank.r1 {
-  color: var(--gold);
-}
-.rank.r2 {
-  color: var(--silver);
-}
-.rank.r3 {
-  color: var(--bronze);
 }
 tr[data-href] {
   cursor: pointer;
@@ -308,12 +328,7 @@ tr[data-href]:hover td {
 .model:hover {
   text-decoration: underline;
 }
-.provider {
-  color: var(--muted);
-  font-size: 14px;
-  margin-left: 6px;
-}
-.agent {
+td.agent {
   color: var(--muted);
   font-size: 14px;
 }
@@ -360,14 +375,8 @@ tr.base td.num {
 .runs td:last-child {
   padding-right: 18px;
 }
-.runs .rank {
-  width: 48px;
-}
 .runs th {
   letter-spacing: 0.04em;
-}
-.runs .provider {
-  display: none;
 }
 .runs td.num:not(.score) {
   font-size: 13px;
@@ -961,11 +970,7 @@ tr.base td.num {
     padding: 0 12px;
     height: 54px;
   }
-  .rank {
-    width: 48px;
-  }
-  .agent,
-  .provider {
+  .agent {
     display: none;
   }
   .flow ol {

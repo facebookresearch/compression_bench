@@ -25,19 +25,17 @@
     <table class="lb">
       <thead>
         <tr>
-          <th class="rank">Rank</th>
           <th>Model</th>
           <th class="agent">Agent</th>
-          <th class="num"><span class="tip" title="Geometric mean over the {{ n }} corpora of reference bytes / module bytes">Score</span></th>
-          <th class="num tokens">Tokens</th>
+          <th class="num"><span class="tip" title="Geometric mean over the {{ n }} corpora of reference bytes / module bytes">Score</span><small>higher is better</small></th>
+          <th class="num tokens">Tokens<small>lower is better</small></th>
         </tr>
       </thead>
       <tbody>
       {% for r in data.overall %}
         {% if r.base %}
         <tr class="base">
-          <td class="rank">—</td>
-          <td><span class="tip" title="{% for c in data.corpora if c.models %}{{ c.name }}: {{ c.reference_name }}{{ '' if loop.last else ' · ' }}{% endfor %}">{{ r.name }}</span></td>
+          <td><span class="tip" title="{% for c in data.corpora if c.models %}{{ c.name }}: {{ c.reference_name }}{{ '' if loop.last else ' · ' }}{% endfor %}">{{ r.name }}</span><small class="sub">A standard compressor per file; every score is relative to it</small></td>
           <td class="agent"></td>
           <td class="num score">{{ r.reward | x }}</td>
           <td class="tokens"></td>
@@ -45,8 +43,7 @@
         {% else %}
         {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
         <tr data-href="{{ href }}">
-          <td class="rank{% if r.rank and r.rank <= 3 %} r{{ r.rank }}{% endif %}">{{ r.rank or "–" }}</td>
-          <td><a class="model" href="{{ href }}">{{ r.name }}</a>{% if r.provider %} <span class="provider">{{ r.provider }}</span>{% endif %}</td>
+          <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
           <td class="agent mono">{{ r.agent }}</td>
           <td class="num score">{% if r.reward %}{{ r.reward | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
           <td class="num tokens">{{ r.tokens | si }}</td>
@@ -56,20 +53,30 @@
       </tbody>
     </table>
   </div>
-  <div class="board-meta caption">
-    <span>Click a model for per-corpus results and curves. Score = geometric mean of reference size / module size.</span>
-    <a href="corpora.html">All {{ data.corpora | length }} corpora →</a>
+  <div class="board-notes">
+    <p><b>Score</b> is the reference codec's size divided by the program's size on each corpus, averaged over all {{ n }}
+    (geometric mean). 1.00× matches the reference. There is no fixed maximum: the best possible program for a file is
+    the shortest one that prints it, and no one can compute how short that is.</p>
+    <p><b>Reference codecs</b> are a strong standard compressor for each corpus:
+    {% for name in data.corpora | selectattr("models") | map(attribute="reference_name") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
+    <p class="more"><span>Click a model for its results on each corpus.</span><a href="corpora.html">All {{ data.corpora | length }} corpora →</a></p>
   </div>
 </section>
 
 <section class="reading">
   <h2>About</h2>
-  <p>Each task is a <i>corpus</i>: one real file to compress, such as a Wikipedia dump, minified JavaScript or raw
-  audio. An agent gets {{ budget }} to compress it as much as it can, with no internet access. Its output is a single
-  self-contained file, <code>submission.wasm</code>: a
+  <p>The benchmark is a collection of {{ data.corpora | length }} real files: text, code, logs, video, audio and model
+  weights. Each file is one task; this site calls them <i>corpora</i>. An agent gets {{ budget }} to compress a file as
+  much as it can, with no internet access. Its output is a single self-contained file, <code>submission.wasm</code>: a
   <a class="tip" href="https://webassembly.org/" title="A compact, sandboxed binary format for programs. C, C++, Rust and other languages compile to it; it runs in browsers and in standalone runtimes like Wasmtime.">WebAssembly</a>
-  program that prints the corpus.</p>
-  <p>Because the program carries its own decompressor and data, its size is an upper bound on the corpus's
+  program that prints the original file.</p>
+  <p>Nothing restricts how the agent compresses, as long as the decoder fits in that program. Many submissions so far
+  are context-mixing compressors: several small models each predict the next bit from a different context (the previous
+  bytes, the current word, the line above), small neural networks that keep learning while the program runs combine
+  those predictions, and an arithmetic coder turns them into bits. An agent could also train a model ahead of time and
+  ship its weights in the file, if they save more bytes than they cost. Either way, scoring well takes a deep model of
+  the data and the engineering to run it within the instruction budget.</p>
+  <p>Because the program carries its own decompressor and data, its size is an upper bound on the file's
   <a class="tip" href="https://en.wikipedia.org/wiki/Kolmogorov_complexity" title="The length of the shortest program that prints a given file. No algorithm can compute it, but every program that prints the file bounds it from above.">Kolmogorov
   complexity</a>.</p>
   <div class="flow" role="group" aria-label="How a submission is made and scored">
@@ -94,8 +101,8 @@
   configuration. If its output isn't exactly the corpus, byte for byte, or it runs past its fuel or memory limit, the
   task scores zero. Otherwise the score is the reference codec's size divided by the program's size: 1.0 ties a strong
   standard codec such as <code>xz -9e</code>, and higher is better.</p>
-  <p>The {{ data.corpora | length }} corpora span text, code, logs, video, audio and neural network weights, so general
-  modeling beats tuning for one domain.</p>
+  <p>The overall score averages all {{ data.corpora | length }} corpora, so general modeling beats tuning for one
+  domain.</p>
 </section>
 
 <section class="reading faq">
@@ -146,7 +153,7 @@ uv run compression-bench export runs/mine</code></pre>
     here, open a pull request adding your exported records under <code>results/&lt;corpus&gt;/</code>.</p>
   </details>
   <details>
-    <summary>How is the leaderboard scored, and what are the baselines?</summary>
+    <summary>How is the leaderboard scored, what are the baselines, and is there a maximum score?</summary>
     <p>On each corpus, score = reference bytes / module bytes, so 1.00× ties the reference and higher is better. The
     overall score is the geometric mean over all {{ n }} corpora; a model is ranked once it has a run on every one.
     Each model and corpus counts one run: the longest budget, then the best final score.</p>
@@ -155,6 +162,10 @@ uv run compression-bench export runs/mine</code></pre>
     <code>flac -8 -e -p</code> for <code>eroica</code> and OpenZL for <code>qwen_weights</code>. Apart from the Hutter
     Prize record these are raw streams with no decoder, which flatters them slightly. Where it has been measured,
     <code>cmix v21</code> appears on the corpus pages too.</p>
+    <p>There is no fixed maximum. The best possible score on a corpus is its reference size divided by the size of the
+    shortest <code>{{ data.machine }}</code> program that prints it, which is the corpus's Kolmogorov complexity on that
+    machine, and no algorithm can compute it. For a practical marker, the best agent runs already beat
+    <code>cmix v21</code>, a state-of-the-art research compressor, on some corpora.</p>
   </details>
   <details>
     <summary>Can agents cheat, or does memorization break the benchmark?</summary>

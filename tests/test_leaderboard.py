@@ -108,7 +108,6 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     # The landing page is one plain table plus About and FAQ, with no chart script; each model row links to its page.
     index = (out / "index.html").read_text()
     assert [h.strip() for h in re.findall(r"<th(?: [^>]*)?>(?:<span[^>]*>)?([^<]+)", index)] == [
-        "Rank",
         "Model",
         "Agent",
         "Score",
