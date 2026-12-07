@@ -12,9 +12,9 @@
 {% set budget = data.overall | rejectattr("base") | map(attribute="budget") | unique | join(", ") %}
 <section class="hero">
   <h1 class="wordmark">compression<span>_bench</span></h1>
-  <p class="question">How small a program can an agent write that prints a corpus exactly?</p>
-  <p class="lede">Given a real corpus, an agent writes a self-contained WebAssembly program that reproduces it byte for
-  byte. Smaller programs mean stronger compression.</p>
+  <p class="question">How small can an agent compress a file?</p>
+  <p class="lede">We give an agent a file. It has to compress the file by writing the smallest program it can that
+  prints that file back out exactly. The smaller the program, the better the compression.</p>
 </section>
 
 <section class="board">
