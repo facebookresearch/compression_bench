@@ -6,7 +6,7 @@
 """Static leaderboard site built from the exported records under `results/`.
 
 Each model and corpus counts one run: the longest budget, then the best final score. A score is the compression ratio,
-corpus bytes / module bytes. Overall ranks models by the geometric mean of their scores over every corpus with results;
+corpus bytes / module bytes. Overall ranks models by the harmonic mean of their scores over every corpus with results;
 baselines sit among them unranked. `build` renders plain
 pages from the Jinja templates in `leaderboard/` (the leaderboard, the corpora, one page per corpus and one per
 model); only the pages with charts load `charts.js`, which draws them from JSON embedded in the page.
@@ -54,6 +54,15 @@ NAMES = {
     "gpt-6-1-terra": "GPT-6.1 Terra",
     "gpt-6-2-astra": "GPT-6.2 Astra",
     "gpt-6-2-sol": "GPT-6.2 Sol",
+}
+# Each modality's bucket in the breakdown of the benchmark; every file has equal weight, so a bucket's share is its count.
+BUCKETS = {
+    "Text": "Text",
+    "Code": "Code and logs",
+    "Logs": "Code and logs",
+    "Video": "Audio and video",
+    "Audio": "Audio and video",
+    "Weights": "Model weights",
 }
 # Records written by `compression-bench run` do not name their agent.
 AGENT = "mini-SWE-agent"
@@ -170,6 +179,7 @@ def site_data(results: Path) -> dict:
             dataclasses.asdict(corpus)
             | {
                 "modality": modality,
+                "bucket": re.sub(r"\W+", "-", BUCKETS[modality].lower()),
                 "source": source,
                 "baselines": bases,
                 "models": len(runs),
@@ -208,8 +218,13 @@ def site_data(results: Path) -> dict:
         scores = [next((b["score"] for b in c["baselines"] if b["name"] == name), None) for c in active]
         if None not in scores:
             overall.append({"base": True, "rank": None, "model": name, "name": name, "note": note, "scores": scores})
+    # Harmonic mean: one over the mean fraction of each file the module keeps. An invalid run scores 0 and zeroes it.
     for r in overall:
-        r["score"] = math.prod(r["scores"]) ** (1 / len(active)) if None not in r["scores"] else None
+        s = r["scores"]
+        r["score"] = None if None in s else 0.0 if 0 in s else len(s) / sum(1 / v for v in s)
+    buckets: dict[str, list[dict]] = {}
+    for c in corpora:
+        buckets.setdefault(BUCKETS[c["modality"]], []).append(c)
     return {
         "machine": MACHINE_VERSION,
         "repo": REPO,
@@ -220,6 +235,10 @@ def site_data(results: Path) -> dict:
         "hours": CHECKPOINT_HOURS,
         "active": [c["name"] for c in active],
         "corpora": corpora,
+        "buckets": [
+            {"name": b, "key": cs[0]["bucket"], "files": [c["name"] for c in cs], "share": len(cs) / len(corpora)}
+            for b, cs in buckets.items()
+        ],
         "overall": ranked(overall),
     }
 

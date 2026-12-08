@@ -8,6 +8,11 @@
 {% from "macros.html" import preview %}
 {% set page = "index" %}
 {% block brand %}<span></span>{% endblock %}
+{% block head %}
+<style>
+{% for b in data.buckets %}.files:has(.seg[data-bucket="{{ b.key }}"]:is(:hover, :focus-visible)) .tile:not([data-bucket="{{ b.key }}"]) { opacity: 0.3; }
+{% endfor %}</style>
+{% endblock %}
 {% block main %}
 {% set n = data.active | length %}
 {% set budget = data.overall | rejectattr("base") | map(attribute="budget") | unique | join(", ") %}
@@ -26,7 +31,7 @@
         <tr>
           <th>Model</th>
           <th class="agent">Agent</th>
-          <th class="num"><span class="tip" title="Geometric mean over the {{ n }} corpora of corpus bytes / program bytes">Score</span><small>higher is better</small></th>
+          <th class="num"><span class="tip" title="Harmonic mean over the {{ n }} corpora of corpus bytes / program bytes">Score</span><small>higher is better</small></th>
           <th class="num tokens">Tokens<small>lower is better</small></th>
         </tr>
       </thead>
@@ -54,7 +59,7 @@
   </div>
   <div class="board-notes">
     <p><b>Score</b> is the compression ratio, the file's size divided by the program's size, averaged over all {{ n }}
-    corpora (geometric mean). There is no fixed maximum: the best possible program for a file is the shortest one that
+    corpora (harmonic mean). There is no fixed maximum: the best possible program for a file is the shortest one that
     prints it, and no one can compute how short that is.</p>
     <p><b>xz -9e</b> is a general-purpose compressor, run on every file for comparison. Corpus pages add the other
     baselines measured there:
@@ -63,9 +68,17 @@
   </div>
   <div class="files">
     <p class="more"><b>The {{ data.corpora | length }} files</b><a href="corpora.html">All corpora →</a></p>
+    <p class="mix-note">Every file has equal weight in the score, so the benchmark is
+    {% for b in data.buckets %}{{ "%.0f" | format(100 * b.share) }}% {{ b.name | lower }}{{ "." if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %}</p>
+    <div class="mix" role="group" aria-label="The files by kind">
+    {% for b in data.buckets %}
+      <span class="seg{% if loop.index == 4 %} dark{% endif %}" data-bucket="{{ b.key }}" tabindex="0" style="flex: {{ b.files | length }}; background: var(--c{{ loop.index }})" title="{{ b.name }}: {{ b.files | join(', ') }}" aria-label="{{ b.name }}, {{ '%.0f' | format(100 * b.share) }}%: {{ b.files | join(', ') }}"><b>{{ "%.0f" | format(100 * b.share) }}%</b></span>
+    {% endfor %}
+    </div>
+    <ul class="mix-legend">{% for b in data.buckets %}<li><i style="background: var(--c{{ loop.index }})"></i>{{ b.name }}</li>{% endfor %}</ul>
     <div class="gallery">
     {% for c in data.corpora %}
-      <div class="tile">{{ preview(c.preview, root) }}<a class="mono" href="corpora/{{ c.name }}.html">{{ c.name }}</a></div>
+      <div class="tile" data-bucket="{{ c.bucket }}">{{ preview(c.preview, root) }}<a class="mono" href="corpora/{{ c.name }}.html">{{ c.name }}</a></div>
     {% endfor %}
     </div>
   </div>
@@ -109,8 +122,9 @@
   configuration. If its output isn't exactly the corpus, byte for byte, or it runs past its fuel or memory limit, the
   task scores zero. Otherwise the score is its compression ratio, the corpus's size divided by the program's size, and
   higher is better.</p>
-  <p>The overall score is the geometric mean over all {{ data.corpora | length }} corpora, so doubling the ratio counts
-  the same on any of them, and general modeling beats tuning for one domain.</p>
+  <p>The overall score is the harmonic mean over all {{ data.corpora | length }} corpora: one over the average fraction
+  of each file the program keeps, which is the ratio it would reach on an equal slice of every corpus. Every file has
+  equal weight, so general modeling beats tuning for one domain.</p>
 </section>
 
 <section class="reading faq">
@@ -163,7 +177,8 @@ uv run compression-bench export runs/mine</code></pre>
   <details>
     <summary>How is the leaderboard scored, what are the baselines, and is there a maximum score?</summary>
     <p>On each corpus, score = corpus bytes / module bytes, the compression ratio, so higher is better. The overall
-    score is the geometric mean over all {{ n }} corpora; a model is ranked once it has a run on every one. Each model
+    score is the harmonic mean over all {{ n }} corpora, one over the mean of module bytes / corpus bytes: the ratio on
+    an equal slice of every corpus. A model is ranked once it has a run on every one. Each model
     and corpus counts one run: the longest budget, then the best final score.</p>
     <p>The leaderboard compares every model with <code>xz -9e</code>, a general-purpose compressor, on every corpus.
     Corpus pages add a strong standard codec where the modality has one (lossless WebP for

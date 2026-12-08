@@ -64,13 +64,13 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         ["cedict", "plotly_min_js"],
     )
     # A score is the compression ratio: records keep the reward the run saw (xz bytes / module bytes on these corpora),
-    # scaled by corpus bytes / xz bytes, 3.463 on cedict and 4.314 on plotly_min_js. Overall is the geometric mean over
+    # scaled by corpus bytes / xz bytes, 3.463 on cedict and 4.314 on plotly_min_js. Overall is the harmonic mean over
     # both corpora with results. xz and cmix are measured on both, so they sit among the models by score, unranked;
     # gpt-a has no plotly_min_js run, so it is listed last without a score.
     assert [(r["model"], r["rank"], r["score"] and round(r["score"], 3)) for r in data["overall"]] == [
-        ("cmix v21", None, 7.354),
-        ("claude-b", 1, 6.695),
-        ("xz -9e", None, 3.865),
+        ("cmix v21", None, 7.346),
+        ("claude-b", 1, 6.691),
+        ("xz -9e", None, 3.842),
         ("gpt-a", None, None),
     ]
     b, a = data["overall"][1], data["overall"][3]
@@ -151,7 +151,17 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     # Every corpus shows its preview in the gallery under the table, on its card and on its page: an excerpt, an image,
     # the looping video, or the spectrogram with its audio (whose button stays off the cards, which are links).
     cards = (out / "corpora.html").read_text()
-    assert index.count('<div class="tile"><div class="preview') == cards.count('<div class="preview">') == 10
+    assert index.count('<div class="tile" data-bucket=') == cards.count('<div class="preview">') == 10
+    # Above the gallery, the files by kind: equal weight per file, so a bucket's share is its count, in gallery order.
+    assert [(b["name"], b["key"], len(b["files"]), b["share"]) for b in data["buckets"]] == [
+        ("Text", "text", 4, 0.4),
+        ("Code and logs", "code-and-logs", 3, 0.3),
+        ("Audio and video", "audio-and-video", 2, 0.2),
+        ("Model weights", "model-weights", 1, 0.1),
+    ]
+    assert "the benchmark is\n    40% text, 30% code and logs, 20% audio and video and 10% model weights." in index
+    assert index.count('class="seg') == 4 and '<div class="tile" data-bucket="model-weights">' in index
+    assert '.tile:not([data-bucket="text"])' in index
     assert index.index('<table class="lb">') < index.index('<div class="gallery">') < index.index("<h2>About</h2>")
     assert '<div class="preview audio"><img src="previews/eroica.webp"' in index and 'class="play"' not in cards
     assert '<audio src="previews/eroica.mp3" preload="none"></audio>' in index
@@ -182,8 +192,8 @@ def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path
     assert [
         (r["model"], r["name"], r["rank"], round(r["score"], 4)) for r in site_data(tmp_path / "results")["overall"]
     ] == [
-        ("claude-5-5-opus", "Claude Opus 5.5", 1, 2.9237),
-        ("xz -9e", "xz -9e", None, 1.9786),
+        ("claude-5-5-opus", "Claude Opus 5.5", 1, 2.095),
+        ("xz -9e", "xz -9e", None, 1.7046),
     ]
     build(tmp_path / "results", tmp_path / "site")
     index = (tmp_path / "site/index.html").read_text()
