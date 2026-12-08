@@ -5,6 +5,7 @@
   LICENSE file in the root directory of this source tree.
 #}
 {% extends "base.html" %}
+{% from "macros.html" import preview %}
 {% set page = "corpora" %}
 {% set modalities = data.corpora | map(attribute="modality") | unique | list %}
 {% block title %}Corpora · compression_bench{% endblock %}
@@ -27,6 +28,7 @@
 <div class="corpus-grid">
 {% for c in data.corpora %}
   <a class="corpus-card" href="corpora/{{ c.name }}.html" data-modality="{{ c.modality }}">
+    {{ preview(c.preview, root) }}
     <h3 class="mono">{{ c.name }}</h3>
     <p>{{ c.description | prose }}</p>
     <div class="facts"><span class="chip">{{ c.modality }}</span><span class="mono faint">{{ c.size_bytes | size }}</span><span class="faint">vs {{ c.reference_name }}</span></div>

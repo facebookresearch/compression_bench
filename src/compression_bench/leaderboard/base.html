@@ -10,7 +10,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}compression_bench{% endblock %}</title>
-<meta name="description" content="How small can an agent compress a file? The agent writes the smallest program it can that prints the file back out exactly. The smaller the program, the better the compression.">
+{% set description = "How small can an agent compress a file? The agent writes the smallest program it can that prints the file back out exactly. The smaller the program, the better the compression." %}
+<meta name="description" content="{{ description }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="compression_bench">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ data.url }}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="compression_bench: How small can an agent compress a file? With previews of the 10 files.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{ root }}favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">

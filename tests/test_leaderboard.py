@@ -101,9 +101,10 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
 
     out = tmp_path / "site"
     assert sorted(p.relative_to(out).as_posix() for p in build(tmp_path / "results", out)) == sorted(
-        ["index.html", "corpora.html", "style.css", "charts.js"]
+        ["index.html", "corpora.html", "style.css", "charts.js", "og.png", "favicon.svg"]
         + ["models/claude-b.html", "models/gpt-a.html"]
         + [f"corpora/{n}.html" for n in CORPORA]
+        + ["previews/eroica.webp", "previews/qwen_weights.webp", "previews/tears_of_steel.webp"]
     )
     # The landing page is one plain table plus About and FAQ, with no chart script; each model row links to its page.
     index = (out / "index.html").read_text()
@@ -115,6 +116,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     ]
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
     assert index.count("<details>") == 7 and "<h2>About</h2>" in index and "charts.js" not in index
+    assert '<meta property="og:image" content="https://facebookresearch.github.io/compression_bench/og.png">' in index
     assert (
         re.search(r'href="style\.css\?v=\w+"', index) and 'href="corpora.html"' in index and "curves.html" not in index
     )
@@ -133,6 +135,12 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert 'href="../corpora/cedict.html"' in model and 'href="../corpora/plotly_min_js.html"' in model
     assert [(p["corpus"], p["reward"]) for p in _chart(model)["panels"]] == [("cedict", 2.0), ("plotly_min_js", 1.5)]
     assert (out / "corpora.html").read_text().count('class="corpus-card"') == len(CORPORA)
+    # Every corpus shows its preview in the index gallery, on its card and on its page: an image or an excerpt.
+    assert index.count('<div class="preview">') == (out / "corpora.html").read_text().count('class="preview"') == 10
+    assert '<a href="corpora/eroica.html"><div class="preview"><img src="previews/eroica.webp"' in index
+    assert '<pre aria-hidden="true">% % [pa1] /percent (Tw)/' in page and "CC-CEDICT, CC BY-SA 4.0." in page
+    tos = (out / "corpora/tears_of_steel.html").read_text()
+    assert '<img src="../previews/tears_of_steel.webp"' in tos and "CC BY 3.0" in tos
 
 
 def test_overall_reference_is_generic_and_cmix_hidden_when_corpora_differ(tmp_path: Path) -> None:

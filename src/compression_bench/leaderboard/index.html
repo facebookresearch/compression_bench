@@ -5,6 +5,7 @@
   LICENSE file in the root directory of this source tree.
 #}
 {% extends "base.html" %}
+{% from "macros.html" import preview %}
 {% set page = "index" %}
 {% block brand %}<span></span>{% endblock %}
 {% block main %}
@@ -70,6 +71,11 @@
   much as it can, with no internet access. Its output is a single self-contained file, <code>submission.wasm</code>: a
   <a class="tip" href="https://webassembly.org/" title="A compact, sandboxed binary format for programs. C, C++, Rust and other languages compile to it; it runs in browsers and in standalone runtimes like Wasmtime.">WebAssembly</a>
   program that prints the original file.</p>
+  <div class="gallery">
+  {% for c in data.corpora %}
+    <a href="corpora/{{ c.name }}.html">{{ preview(c.preview, root) }}<span class="mono">{{ c.name }}</span></a>
+  {% endfor %}
+  </div>
   <p>Nothing restricts how the agent compresses, as long as the decoder fits in that program. Many submissions so far
   are context-mixing compressors: several small models each predict the next bit from a different context (the previous
   bytes, the current word, the line above), small neural networks that keep learning while the program runs combine

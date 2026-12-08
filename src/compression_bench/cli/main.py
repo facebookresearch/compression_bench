@@ -184,6 +184,15 @@ def export(
 
 
 @app.command()
+def previews(corpora: Path = typer.Option(..., help="Directory of built corpus files")) -> None:
+    """Regenerate the site's corpus previews (images and excerpts) from the built corpora."""
+    from compression_bench.previews import build
+
+    for path in build(corpora):
+        console.print(f"wrote {path}")
+
+
+@app.command()
 def leaderboard(
     results: Path = typer.Option(Path("results"), help="Exported records, RESULTS/<corpus>/*.json"),
     out: Path = typer.Option(Path("_site"), help="Output directory for the static site"),

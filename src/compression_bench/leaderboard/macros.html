@@ -1,0 +1,9 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+{% macro preview(p, root) -%}
+<div class="preview">{% if p.image is defined %}<img src="{{ root }}previews/{{ p.image }}" alt="{{ p.alt }}" loading="lazy"{% if p.pixelated %} class="pixelated"{% endif %}>{% else %}<pre{% if p.wrap %} class="wrap"{% endif %} aria-hidden="true">{{ p.text }}</pre>{% endif %}</div>
+{%- endmacro %}

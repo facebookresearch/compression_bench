@@ -737,6 +737,107 @@ tr.base td.num {
   color: var(--accent);
 }
 
+/* Corpus previews */
+.preview {
+  overflow: hidden;
+  aspect-ratio: 12 / 5;
+  border-radius: 10px;
+  background: #0b0d12;
+}
+.preview:has(pre) {
+  background: var(--surface-subtle);
+}
+.preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.preview img.pixelated {
+  image-rendering: pixelated;
+}
+.preview pre {
+  margin: 0;
+  height: 100%;
+  padding: 10px 12px;
+  overflow: hidden;
+  font: 10px/1.5 var(--mono);
+  color: var(--muted);
+  white-space: pre;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.preview pre.wrap {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.corpus-card .preview {
+  margin: -20px -22px 6px;
+  border-radius: 13px 13px 0 0;
+}
+.corpus-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: 8px 48px;
+  align-items: start;
+}
+.corpus-head .stats {
+  grid-column: 1 / -1;
+}
+.preview-figure {
+  margin: 6px 0 0;
+}
+.preview-figure pre {
+  font-size: 11px;
+}
+.preview-figure figcaption {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin: 24px 0 28px;
+}
+.reading .gallery a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.reading .gallery a:hover {
+  color: var(--accent);
+}
+.gallery .preview {
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+}
+.gallery a:hover .preview {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.gallery pre {
+  padding: 6px 7px;
+  font-size: 6px;
+}
+@media (max-width: 860px) {
+  .corpus-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gallery .preview {
+    aspect-ratio: 12 / 5;
+  }
+}
+
 /* Charts */
 .controls {
   display: flex;

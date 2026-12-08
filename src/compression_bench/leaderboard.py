@@ -27,9 +27,13 @@ import jinja2
 from compression_bench.corpora import CORPORA
 
 REPO = "https://github.com/facebookresearch/compression_bench"
+# Where the site is served; link previews need the social card's absolute URL.
+URL = "https://facebookresearch.github.io/compression_bench/"
 SITE = Path(__file__).parent / "leaderboard"
 # Read, not imported: score.py imports wasmtime, which only the scorer extra installs.
 MACHINE_VERSION = re.search(r'MACHINE_VERSION = "(.+)"', (Path(__file__).parent / "image/score.py").read_text())[1]
+# Written by `compression-bench previews` from the built corpora; the site copies them as they are.
+PREVIEWS = json.loads((SITE / "previews/previews.json").read_text())
 CHECKPOINT_HOURS = (1, 4, 8, 12)
 # Models take the CSS series slots --c1..--c8 in name order; the rest share --c-other.
 SLOTS = 8
@@ -153,6 +157,7 @@ def site_data(results: Path) -> dict:
                 "cmix": corpus.reference_bytes / corpus.cmix_bytes if corpus.cmix_bytes else None,
                 "models": len(runs),
                 "rows": ranked(rows),
+                "preview": PREVIEWS[name],
             }
         )
 
@@ -189,6 +194,7 @@ def site_data(results: Path) -> dict:
     return {
         "machine": MACHINE_VERSION,
         "repo": REPO,
+        "url": URL,
         "generated": f"{datetime.date.today():%B %-d, %Y}",
         "year": datetime.date.today().year,
         "files": len(paths),
@@ -245,11 +251,12 @@ def build(results: Path, out: Path) -> list[Path]:
     env.filters["x"] = lambda v: f"{v:.3f}×"
     env.filters["prose"] = lambda s: (s[:1].upper() + s[1:]).replace("`", "").replace("10^9", "10⁹")
     assets = {f: hashlib.sha256((SITE / f).read_bytes()).hexdigest()[:10] for f in ("style.css", "charts.js")}
-    out.mkdir(parents=True, exist_ok=True)
-    for f in assets:
+    (out / "previews").mkdir(parents=True, exist_ok=True)
+    for f in [*assets, "og.png", "favicon.svg"]:
         shutil.copy(SITE / f, out / f)
+    images = [shutil.copy(SITE / "previews" / p["image"], out / "previews") for p in PREVIEWS.values() if "image" in p]
     for path, (template, context) in pages.items():
         (out / path).parent.mkdir(exist_ok=True)
         root = "../" * path.count("/")
         (out / path).write_text(env.get_template(template).render(data=data, assets=assets, root=root, **context))
-    return [*(out / p for p in pages), *(out / f for f in assets)]
+    return [*(out / p for p in pages), *(out / f for f in [*assets, "og.png", "favicon.svg"]), *map(Path, images)]

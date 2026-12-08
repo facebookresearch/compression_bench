@@ -5,13 +5,20 @@
   LICENSE file in the root directory of this source tree.
 #}
 {% extends "base.html" %}
+{% from "macros.html" import preview %}
 {% set page = "corpus" %}
 {% block title %}{{ c.name }} · compression_bench{% endblock %}
 {% block main %}
 <a class="back" href="../corpora.html">← Corpora</a>
-<header class="page-head">
-  <h1 class="mono">{{ c.name }} <span class="chip">{{ c.modality }}</span></h1>
-  <p class="lede">{{ c.description | prose }}.</p>
+<header class="page-head corpus-head">
+  <div>
+    <h1 class="mono">{{ c.name }} <span class="chip">{{ c.modality }}</span></h1>
+    <p class="lede">{{ c.description | prose }}.</p>
+  </div>
+  <figure class="preview-figure">
+    {{ preview(c.preview, root) }}
+    <figcaption>{{ c.preview.caption }}</figcaption>
+  </figure>
   <dl class="stats">
     <div><dt>Raw size</dt><dd>{{ c.size_bytes | size }}</dd></div>
     <div><dt>Reference</dt><dd>{{ c.reference_name }} <span class="faint">{{ c.reference_bytes | size }}</span></dd></div>
