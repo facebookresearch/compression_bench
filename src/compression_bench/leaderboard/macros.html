@@ -10,6 +10,7 @@
 {%- if p.video is defined %}<video src="{{ src }}{{ p.video }}" poster="{{ src }}{{ p.image }}" muted loop playsinline preload="none" aria-label="{{ p.alt }}"></video>
 {%- elif p.image is defined %}<img src="{{ src }}{{ p.image }}" alt="{{ p.alt }}" loading="lazy"{% if p.pixelated %} class="pixelated"{% endif %}>
 {%- if p.audio is defined and play %}<audio src="{{ src }}{{ p.audio }}" preload="none"></audio><i class="playhead"></i><button type="button" class="play" aria-label="Play the audio"></button>{% endif %}
-{%- else %}<pre{% if p.wrap %} class="wrap"{% endif %} aria-hidden="true">{{ p.text }}</pre>{% endif -%}
+{%- else %}<pre{% if p.wrap %} class="wrap"{% endif %} aria-hidden="true">{{ p.text }}</pre>
+{%- if p.badge is defined %}<span class="badge" aria-hidden="true">{{ p.badge | safe }}</span>{% endif %}{% endif -%}
 </div>
 {%- endmacro %}

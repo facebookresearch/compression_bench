@@ -26,7 +26,7 @@
         <tr>
           <th>Model</th>
           <th class="agent">Agent</th>
-          <th class="num"><span class="tip" title="Geometric mean over the {{ n }} corpora of reference bytes / module bytes">Score</span><small>higher is better</small></th>
+          <th class="num"><span class="tip" title="Geometric mean over the {{ n }} corpora of corpus bytes / program bytes">Score</span><small>higher is better</small></th>
           <th class="num tokens">Tokens<small>lower is better</small></th>
         </tr>
       </thead>
@@ -34,9 +34,9 @@
       {% for r in data.overall %}
         {% if r.base %}
         <tr class="base">
-          <td><span class="tip" title="{% for c in data.corpora if c.models %}{{ c.name }}: {{ c.reference_name }}{{ '' if loop.last else ' · ' }}{% endfor %}">{{ r.name }}</span><small class="sub">A standard compressor per file; every score is relative to it</small></td>
+          <td>{{ r.name }}<small class="sub">{{ r.note }}</small></td>
           <td class="agent"></td>
-          <td class="num score">{{ r.reward | x }}</td>
+          <td class="num score">{{ r.score | x }}</td>
           <td class="tokens"></td>
         </tr>
         {% else %}
@@ -44,7 +44,7 @@
         <tr data-href="{{ href }}">
           <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
           <td class="agent mono">{{ r.agent }}</td>
-          <td class="num score">{% if r.reward %}{{ r.reward | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
+          <td class="num score">{% if r.score %}{{ r.score | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
           <td class="num tokens">{{ r.tokens | si }}</td>
         </tr>
         {% endif %}
@@ -53,11 +53,12 @@
     </table>
   </div>
   <div class="board-notes">
-    <p><b>Score</b> is the reference codec's size divided by the program's size on each corpus, averaged over all {{ n }}
-    (geometric mean). 1.00× matches the reference. There is no fixed maximum: the best possible program for a file is
-    the shortest one that prints it, and no one can compute how short that is.</p>
-    <p><b>Reference codecs</b> are a strong standard compressor for each corpus:
-    {% for name in data.corpora | selectattr("models") | map(attribute="reference_name") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
+    <p><b>Score</b> is the compression ratio, the file's size divided by the program's size, averaged over all {{ n }}
+    corpora (geometric mean). There is no fixed maximum: the best possible program for a file is the shortest one that
+    prints it, and no one can compute how short that is.</p>
+    <p><b>xz -9e</b> is a general-purpose compressor, run on every file for comparison. Corpus pages add the other
+    baselines measured there:
+    {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "xz -9e") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
     <p>Click a model for its results on each corpus.</p>
   </div>
   <div class="files">
@@ -100,16 +101,16 @@
       <ol>
         <li><b>{{ data.machine.split("/")[-1] }}</b><span>runs submission.wasm in a fresh container</span></li>
         <li><b>Check</b><span>output matches the corpus byte for byte</span></li>
-        <li><b>Score</b><span>reference size / program size</span></li>
+        <li><b>Score</b><span>file size / program size</span></li>
       </ol>
     </div>
   </div>
   <p>Scoring runs the same program in a fresh container on <code>{{ data.machine }}</code>, a deterministic Wasmtime
   configuration. If its output isn't exactly the corpus, byte for byte, or it runs past its fuel or memory limit, the
-  task scores zero. Otherwise the score is the reference codec's size divided by the program's size: 1.0 ties a strong
-  standard codec such as <code>xz -9e</code>, and higher is better.</p>
-  <p>The overall score averages all {{ data.corpora | length }} corpora, so general modeling beats tuning for one
-  domain.</p>
+  task scores zero. Otherwise the score is its compression ratio, the corpus's size divided by the program's size, and
+  higher is better.</p>
+  <p>The overall score is the geometric mean over all {{ data.corpora | length }} corpora, so doubling the ratio counts
+  the same on any of them, and general modeling beats tuning for one domain.</p>
 </section>
 
 <section class="reading faq">
@@ -161,15 +162,16 @@ uv run compression-bench export runs/mine</code></pre>
   </details>
   <details>
     <summary>How is the leaderboard scored, what are the baselines, and is there a maximum score?</summary>
-    <p>On each corpus, score = reference bytes / module bytes, so 1.00× ties the reference and higher is better. The
-    overall score is the geometric mean over all {{ n }} corpora; a model is ranked once it has a run on every one.
-    Each model and corpus counts one run: the longest budget, then the best final score.</p>
-    <p>Each modality has a strong standard codec as its reference: the Hutter Prize record for <code>enwik9</code>,
-    <code>xz -9e</code> for the other text, code and log corpora, lossless WebP for <code>tears_of_steel</code>,
-    <code>flac -8 -e -p</code> for <code>eroica</code> and OpenZL for <code>qwen_weights</code>. Apart from the Hutter
-    Prize record these are raw streams with no decoder, which flatters them slightly. Where it has been measured,
-    <code>cmix v21</code> appears on the corpus pages too.</p>
-    <p>There is no fixed maximum. The best possible score on a corpus is its reference size divided by the size of the
+    <p>On each corpus, score = corpus bytes / module bytes, the compression ratio, so higher is better. The overall
+    score is the geometric mean over all {{ n }} corpora; a model is ranked once it has a run on every one. Each model
+    and corpus counts one run: the longest budget, then the best final score.</p>
+    <p>The leaderboard compares every model with <code>xz -9e</code>, a general-purpose compressor, on every corpus.
+    Corpus pages add a strong standard codec where the modality has one (lossless WebP for
+    <code>tears_of_steel</code>, <code>flac -8 -e -p</code> for <code>eroica</code> and OpenZL for
+    <code>qwen_weights</code>), the Hutter Prize record for <code>enwik9</code>, and <code>cmix v21</code> where it has
+    been measured. Apart from the Hutter Prize record these are raw streams with no decoder, which flatters them
+    slightly.</p>
+    <p>There is no fixed maximum. The best possible score on a corpus is its size divided by the size of the
     shortest <code>{{ data.machine }}</code> program that prints it, which is the corpus's Kolmogorov complexity on that
     machine, and no algorithm can compute it. For a practical marker, the best agent runs already beat
     <code>cmix v21</code>, a state-of-the-art research compressor, on some corpora.</p>

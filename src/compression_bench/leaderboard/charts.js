@@ -14,7 +14,13 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const color = (i) => (i == null ? "var(--c-other)" : `var(--c${i + 1})`);
-const fx = (v, d = 3) => (v == null ? "–" : v.toFixed(d));
+// Four significant figures: scores run from about 1.5 (model weights) to the hundreds (logs).
+const fx = (v) =>
+  v == null
+    ? "–"
+    : v > 0
+      ? v.toFixed(Math.max(0, 3 - Math.floor(Math.log10(v))))
+      : "0";
 const si = (v) => {
   if (v == null) return "–";
   for (const [d, u] of [
@@ -70,31 +76,22 @@ function logTicks(lo, hi, px) {
 // Dashed baseline rules with pill labels, nudged apart when they would overlap: in a right margin as wide as the
 // longest label, or inside the plot above the rule when the chart is narrow.
 const marginR = (W, c) =>
-  W >= 560
-    ? Math.max(
-        ...[c.reference, c.cmix && "cmix v21"]
-          .filter(Boolean)
-          .map((n) => n.length * 6.4 + 50),
-      )
-    : 16;
-// Score axes hug the data, the reference (1.0) and cmix: lines and dots need no zero baseline, and scores near 1.0
-// would otherwise sit flat at the top.
+  W >= 560 ? Math.max(...c.baselines.map(([n]) => n.length * 6.4 + 50)) : 16;
+// Score axes hug the data and the baselines: lines and dots need no zero baseline, and close scores would otherwise
+// sit flat at the top.
 function yScale(values, c, H, m, n) {
-  const lo = Math.min(1, c.cmix ?? 1, ...values),
-    hi = Math.max(1, c.cmix ?? 1, ...values),
+  const all = [...c.baselines.map(([, v]) => v), ...values],
+    lo = Math.min(...all),
+    hi = Math.max(...all),
     pad = (hi - lo) * 0.12 || 0.05;
   const Y = lin(Math.max(0, lo - pad), hi + pad, H - m.b, m.t),
     yt = ticks(Math.max(0, lo - pad), hi + pad, n);
-  const d = Math.max(1, -Math.floor(Math.log10(yt[1] - yt[0] || 1)));
+  const d = Math.max(0, -Math.floor(Math.log10(yt[1] - yt[0] || 1)));
   return [Y, yt, (v) => v.toFixed(d)];
 }
-function baselines(ref, cmix, Y, x0, x1, inside) {
-  const lines = [
-    [1, ref],
-    [cmix, "cmix v21"],
-  ]
-    .filter(([v]) => v)
-    .map(([v, name]) => ({ y: Y(v), name: `${name} ${v.toFixed(2)}` }))
+function baselines(list, Y, x0, x1, inside) {
+  const lines = list
+    .map(([name, v]) => ({ y: Y(v), name: `${name} ${fx(v)}` }))
     .sort((a, b) => a.y - b.y);
   lines.forEach((l, i) => {
     l.ly = l.y - (inside ? 12 : 0);
@@ -166,7 +163,7 @@ const seg = (key, value, options, label) =>
   `<div class="seg" role="group" aria-label="${label}">${options.map(([v, t]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === value}">${t}</button>`).join("")}</div>`;
 
 // ---------------------------------------------------------------- charts
-// c: {name, reference, cmix}; series: [{model, color, curve: [[hours, million tokens, best so far], ...]}].
+// c: {name, baselines: [[name, score], ...]}; series: [{model, color, curve: [[hours, million tokens, best so far], ...]}].
 function drawTTC(
   el,
   c,
@@ -213,15 +210,14 @@ function drawTTC(
       )
       .join("");
   const [rules, pills] = baselines(
-    c.reference,
-    c.cmix,
+    c.baselines,
     Y,
     m.l,
     W - m.r,
     mini || W < 560,
   );
   el.innerHTML = `<div class="plot"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Best score so far on ${esc(c.name)} against ${xi ? "tokens" : "acting time"}">
-    ${axes(W, H, m, X, Y, xt, yt, xl, yl, mini ? "" : xi ? "Tokens" : "Acting time", mini ? "" : "Score (reference / module)")}
+    ${axes(W, H, m, X, Y, xt, yt, xl, yl, mini ? "" : xi ? "Tokens" : "Acting time", mini ? "" : "Score (corpus / module)")}
     ${rules}
     ${series.map((s, i) => `<path class="series" data-model="${esc(s.model)}" d="${path(pts[i])}" style="stroke:${color(s.color)}"/>`).join("")}
     ${series
@@ -257,7 +253,7 @@ function drawTTC(
     const rows = vals
       .map(
         ([s, q]) =>
-          `<div class="tr"><span class="dot" style="background:${color(s.color)}"></span><span>${esc(s.name)}</span><b>${q[2].toFixed(3)}</b></div>`,
+          `<div class="tr"><span class="dot" style="background:${color(s.color)}"></span><span>${esc(s.name)}</span><b>${fx(q[2])}</b></div>`,
       )
       .join("");
     tip(
@@ -299,7 +295,7 @@ function ttcCard(el, c) {
     <div class="legend" role="group" aria-label="Models">${c.series
       .map(
         (s) =>
-          `<button type="button" class="lg${S.hidden.has(s.model) ? " off" : ""}" data-model="${esc(s.model)}" aria-pressed="${!S.hidden.has(s.model)}"><span class="dot" style="background:${color(s.color)}"></span>${esc(s.name)}<b>${fx(s.reward)}</b></button>`,
+          `<button type="button" class="lg${S.hidden.has(s.model) ? " off" : ""}" data-model="${esc(s.model)}" aria-pressed="${!S.hidden.has(s.model)}"><span class="dot" style="background:${color(s.color)}"></span>${esc(s.name)}<b>${fx(s.score)}</b></button>`,
       )
       .join("")}</div><div class="ttc-plot"></div>`;
   drawTTC($(".ttc-plot", el), c, shown, { x: S.x, scale: S.scale });
@@ -328,12 +324,12 @@ function panels(el, model) {
   el.innerHTML = model.panels
     .map(
       (p) =>
-        `<figure class="panel"><figcaption><a class="mono" href="../corpora/${encodeURIComponent(p.corpus)}.html">${esc(p.corpus)}</a><b>${fx(p.reward)}×</b></figcaption><div class="mini"></div></figure>`,
+        `<figure class="panel"><figcaption><a class="mono" href="../corpora/${encodeURIComponent(p.corpus)}.html">${esc(p.corpus)}</a><b>${fx(p.score)}×</b></figcaption><div class="mini"></div></figure>`,
     )
     .join("");
   $$(".mini", el).forEach((m, i) => {
     const p = model.panels[i];
-    drawTTC(m, { name: p.corpus, reference: p.reference, cmix: p.cmix }, [p], {
+    drawTTC(m, { name: p.corpus, baselines: p.baselines }, [p], {
       mini: true,
     });
   });

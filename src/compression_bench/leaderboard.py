@@ -5,8 +5,9 @@
 
 """Static leaderboard site built from the exported records under `results/`.
 
-Each model and corpus counts one run: the longest budget, then the best final score. Overall ranks models by the
-geometric mean of their scores over every corpus with results; baselines sit among them unranked. `build` renders plain
+Each model and corpus counts one run: the longest budget, then the best final score. A score is the compression ratio,
+corpus bytes / module bytes. Overall ranks models by the geometric mean of their scores over every corpus with results;
+baselines sit among them unranked. `build` renders plain
 pages from the Jinja templates in `leaderboard/` (the leaderboard, the corpora, one page per corpus and one per
 model); only the pages with charts load `charts.js`, which draws them from JSON embedded in the page.
 """
@@ -24,7 +25,7 @@ from pathlib import Path
 
 import jinja2
 
-from compression_bench.corpora import CORPORA
+from compression_bench.corpora import CORPORA, Corpus
 
 REPO = "https://github.com/facebookresearch/compression_bench"
 # Where the site is served; link previews need the social card's absolute URL.
@@ -34,6 +35,8 @@ SITE = Path(__file__).parent / "leaderboard"
 MACHINE_VERSION = re.search(r'MACHINE_VERSION = "(.+)"', (Path(__file__).parent / "image/score.py").read_text())[1]
 # Written by `compression-bench previews` from the built corpora; the site copies them as they are.
 PREVIEWS = json.loads((SITE / "previews/previews.json").read_text())
+# Original badges drawn over the text excerpts, hinting at each file's source; inlined without their license comment.
+BADGES = {p.stem: re.sub(r"<!--.*?-->\s*", "", p.read_text(), flags=re.S) for p in (SITE / "badges").glob("*.svg")}
 CHECKPOINT_HOURS = (1, 4, 8, 12)
 # Models take the CSS series slots --c1..--c8 in name order; the rest share --c-other.
 SLOTS = 8
@@ -82,19 +85,28 @@ def select(records: list[dict]) -> list[dict]:
     return list(best.values())
 
 
-def best_so_far(points: list[dict]) -> list[list[float | None]]:
-    """[hours, million tokens, best reward so far] per point, in time order."""
+def best_so_far(points: list[dict], scale: float) -> list[list[float | None]]:
+    """[hours, million tokens, best score so far] per point, in time order; `scale` turns a reward into a score."""
     out, best = [], 0.0
     for p in sorted(points, key=lambda p: p["elapsed_sec"]):
-        best = max(best, p["reward"])
+        best = max(best, p["reward"] * scale)
         out.append([p["elapsed_sec"] / 3600, None if p["tokens"] is None else p["tokens"] / 1e6, best])
     return out
 
 
+def baselines(corpus: Corpus) -> list[dict]:
+    """xz on every corpus, then the corpus's own reference codec and cmix where measured. All are raw streams with no
+    decoder except the Hutter Prize record."""
+    sizes = [("xz -9e", corpus.xz_bytes)]
+    sizes += [(corpus.reference_name, corpus.reference_bytes)] if corpus.reference_name != "xz -9e" else []
+    sizes += [("cmix v21", corpus.cmix_bytes)] if corpus.cmix_bytes else []
+    return [{"name": n, "bytes": b, "score": corpus.size_bytes / b} for n, b in sizes]
+
+
 def ranked(rows: list[dict]) -> list[dict]:
     """Sort by score (unscored last); baselines sit among the models but only scored models take a rank."""
-    rows.sort(key=lambda r: (r["reward"] is None, -(r["reward"] or 0), r["model"]))
-    for rank, r in enumerate((r for r in rows if not r["base"] and r["reward"] is not None), 1):
+    rows.sort(key=lambda r: (r["score"] is None, -(r["score"] or 0), r["model"]))
+    for rank, r in enumerate((r for r in rows if not r["base"] and r["score"] is not None), 1):
         r["rank"] = rank
     return rows
 
@@ -110,10 +122,12 @@ def site_data(results: Path) -> dict:
     corpora = []
     for name, corpus in CORPORA.items():
         runs = [r for r in records if r["final"]["corpus"] == name]
+        # Records keep the reward a run saw, reference bytes / module bytes; this turns it into the compression ratio.
+        scale = corpus.size_bytes / corpus.reference_bytes
         rows = []
         for r in runs:
-            curve, final, m = best_so_far(r["points"]), r["final"], r["run"]["model_name"].split("/")[-1]
-            # Size, ratio and the timing fields are missing when the final submission is invalid.
+            curve, final, m = best_so_far(r["points"], scale), r["final"], r["run"]["model_name"].split("/")[-1]
+            # Size, bpc and the timing fields are missing when the final submission is invalid; it scores 0.
             rows.append(
                 {
                     "base": False,
@@ -121,10 +135,9 @@ def site_data(results: Path) -> dict:
                     "model": m,
                     **model[m],
                     "agent": r["run"].get("agent", AGENT),
-                    "reward": final["reward"],
+                    "score": final["reward"] * scale,
                     "valid": final["valid"] == 1.0,
                     "module_bytes": final.get("module_bytes"),
-                    "ratio": final.get("compression_ratio"),
                     "bpc": final.get("bits_per_char"),
                     "instructions": final.get("instructions"),
                     "instruction_limit": r["run"]["instruction_limit"],
@@ -139,21 +152,18 @@ def site_data(results: Path) -> dict:
                     "curve": curve,
                 }
             )
-        # Baselines are raw streams with no decoder.
-        baselines = [(corpus.reference_name, corpus.reference_bytes)]
-        baselines += [("cmix v21", corpus.cmix_bytes)] if corpus.cmix_bytes else []
+        bases = baselines(corpus)
         rows += [
             {
                 "base": True,
                 "rank": None,
-                "model": n,
-                "name": n,
-                "reward": corpus.reference_bytes / b,
-                "module_bytes": b,
-                "ratio": corpus.size_bytes / b,
-                "bpc": 8 * b / corpus.size_bytes,
+                "model": b["name"],
+                "name": b["name"],
+                "score": b["score"],
+                "module_bytes": b["bytes"],
+                "bpc": 8 * b["bytes"] / corpus.size_bytes,
             }
-            for n, b in baselines
+            for b in bases
         ]
         modality, source = SOURCES[name]
         corpora.append(
@@ -161,10 +171,10 @@ def site_data(results: Path) -> dict:
             | {
                 "modality": modality,
                 "source": source,
-                "cmix": corpus.reference_bytes / corpus.cmix_bytes if corpus.cmix_bytes else None,
+                "baselines": bases,
                 "models": len(runs),
                 "rows": ranked(rows),
-                "preview": PREVIEWS[name],
+                "preview": PREVIEWS[name] | ({"badge": BADGES[name]} if name in BADGES else {}),
             }
         )
 
@@ -182,22 +192,24 @@ def site_data(results: Path) -> dict:
             **model[m],
             "agent": next(iter(runs.values()))["agent"],
             "runs": [(c, runs[c["name"]]) for c in active if c["name"] in runs],
-            "scores": [runs[c["name"]]["reward"] if c["name"] in runs else None for c in active],
+            "scores": [runs[c["name"]]["score"] if c["name"] in runs else None for c in active],
             "tokens": sum(r["tokens"] or 0 for r in runs.values()),
             "calls": sum(r["calls"] or 0 for r in runs.values()),
             "budget": "/".join(f"{h:g}h" for h in sorted({r["budget_h"] for r in runs.values()})),
         }
         for m, runs in by_model.items()
     ]
-    references = {c["reference_name"] for c in active}
-    reference = references.pop() if len(references) == 1 else "Reference codecs"
-    overall.append({"base": True, "rank": None, "model": reference, "name": reference, "scores": [1.0] * len(active)})
-    # cmix joins the overall ranking only once it is measured on every corpus there.
-    if all(c["cmix"] for c in active):
-        cmix = [c["cmix"] for c in active]
-        overall.append({"base": True, "rank": None, "model": "cmix v21", "name": "cmix v21", "scores": cmix})
+    # xz is the one baseline measured on every corpus; cmix joins it once it is measured on every corpus here too.
+    notes = {
+        "xz -9e": "General-purpose compressor, run on every file",
+        "cmix v21": "State-of-the-art research compressor",
+    }
+    for name, note in notes.items():
+        scores = [next((b["score"] for b in c["baselines"] if b["name"] == name), None) for c in active]
+        if None not in scores:
+            overall.append({"base": True, "rank": None, "model": name, "name": name, "note": note, "scores": scores})
     for r in overall:
-        r["reward"] = math.prod(r["scores"]) ** (1 / len(active)) if None not in r["scores"] else None
+        r["score"] = math.prod(r["scores"]) ** (1 / len(active)) if None not in r["scores"] else None
     return {
         "machine": MACHINE_VERSION,
         "repo": REPO,
@@ -216,11 +228,14 @@ def build(results: Path, out: Path) -> list[Path]:
     data = site_data(results)
 
     def series(rows: list[dict]) -> list[dict]:
-        keys = ("model", "name", "color", "reward", "curve")
+        keys = ("model", "name", "color", "score", "curve")
         return [{k: r[k] for k in keys} for r in rows if not r["base"]]
 
+    def baseline_lines(c: dict) -> list[list]:
+        return [[b["name"], b["score"]] for b in c["baselines"]]
+
     def chart(c: dict) -> dict:
-        return {"name": c["name"], "reference": c["reference_name"], "cmix": c["cmix"], "series": series(c["rows"])}
+        return {"name": c["name"], "baselines": baseline_lines(c), "series": series(c["rows"])}
 
     models = [r for r in data["overall"] if not r["base"]]
     pages = {
@@ -237,8 +252,7 @@ def build(results: Path, out: Path) -> list[Path]:
                             {
                                 **series([run])[0],
                                 "corpus": c["name"],
-                                "reference": c["reference_name"],
-                                "cmix": c["cmix"],
+                                "baselines": baseline_lines(c),
                             }
                             for c, run in r["runs"]
                         ],
@@ -255,7 +269,9 @@ def build(results: Path, out: Path) -> list[Path]:
     env.filters["si"] = lambda v: next(
         f"{v / d:.3g}{u}" for d, u in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "k"), (1, "")) if v >= d or d == 1
     )
-    env.filters["x"] = lambda v: f"{v:.3f}×"
+    # Four significant figures: scores run from about 1.5 (model weights) to the hundreds (logs).
+    env.filters["sig"] = lambda v: f"{v:.{max(0, 3 - math.floor(math.log10(v)))}f}" if v > 0 else "0"
+    env.filters["x"] = lambda v: env.filters["sig"](v) + "×"
     env.filters["prose"] = lambda s: (s[:1].upper() + s[1:]).replace("`", "").replace("10^9", "10⁹")
     assets = {f: hashlib.sha256((SITE / f).read_bytes()).hexdigest()[:10] for f in ("style.css", "charts.js")}
     (out / "previews").mkdir(parents=True, exist_ok=True)

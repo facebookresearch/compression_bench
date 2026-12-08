@@ -19,7 +19,9 @@ def test_every_corpus_renders_a_specific_prompt(name: str) -> None:
         act_time_budget_sec=6 * 3600,
     )
     assert corpus.path in prompt and corpus.description in prompt
-    assert corpus.reference_bytes < corpus.size_bytes
+    assert corpus.reference_bytes < corpus.size_bytes and corpus.xz_bytes < corpus.size_bytes
+    # The leaderboard's xz baseline is the reference itself wherever the reference is xz.
+    assert corpus.reference_name != "xz -9e" or corpus.xz_bytes == corpus.reference_bytes
 
 
 def test_untimed_prompt_hides_the_budget_and_mentions_idle_waits() -> None:

@@ -6,8 +6,11 @@
 """The compression_bench corpora: one pinned file each, baked into the image under `/task/`.
 
 `build_corpora.py` rebuilds every file from its upstream source and checks it against
-the pins here. Reward is `reference_bytes / module_bytes`, where the reference is a raw stream with
-no decoder (so it flatters the baseline slightly) except for enwik9's Hutter Prize record:
+the pins here. The leaderboard scores the compression ratio, `size_bytes / module_bytes`, and
+compares every corpus with `xz_bytes`, the `xz -9e -T1 -c CORPUS | wc -c` stream. The reward a run
+sees is `reference_bytes / module_bytes`, which orders submissions the same way; the reference is
+a raw stream with no decoder (so it flatters the baseline slightly) except for enwik9's Hutter Prize
+record:
 
 * text corpora: `xz -9e -T1 -c CORPUS | wc -c`
 * `tears_of_steel`: `cwebp -lossless -z 9` (libwebp 1.5.0) of each source PNG frame, summed
@@ -43,6 +46,9 @@ class Corpus:
     reference_bytes: int
     reference_name: str
 
+    # Size of the raw `xz -9e -T1` stream, the leaderboard's one baseline on every corpus.
+    xz_bytes: int
+
     # Size of the raw `cmix -c` stream; `None` if not measured. Adds `vs_cmix` metrics only.
     cmix_bytes: int | None = None
 
@@ -69,6 +75,7 @@ CORPORA: dict[str, Corpus] = {
             # fx2-cmix (Kaido Orav & Byron Knoll, 2024): decompressor + archive.
             reference_bytes=110_793_128,
             reference_name="Hutter Prize record",
+            xz_bytes=211_776_220,
             instruction_limit=10**13,
             cmix_bytes=141_988_086,
         ),
@@ -84,6 +91,7 @@ CORPORA: dict[str, Corpus] = {
             ),
             reference_bytes=297_438_792,
             reference_name="xz -9e",
+            xz_bytes=297_438_792,
             instruction_limit=10**13,
             cmix_bytes=228_982_326,
         ),
@@ -103,6 +111,7 @@ CORPORA: dict[str, Corpus] = {
             # languages, so any cross-lingual modeling shows up directly in the score.
             reference_bytes=82_528_472,
             reference_name="xz -9e",
+            xz_bytes=82_528_472,
             instruction_limit=10**13,
         ),
         Corpus(
@@ -116,6 +125,7 @@ CORPORA: dict[str, Corpus] = {
             ),
             reference_bytes=2_791_784,
             reference_name="xz -9e",
+            xz_bytes=2_791_784,
             instruction_limit=10**11,
             cmix_bytes=1_374_700,
         ),
@@ -127,6 +137,7 @@ CORPORA: dict[str, Corpus] = {
             description="the minified browser bundle of plotly.js 4.1.1 (`plotly.min.js`)",
             reference_bytes=1_116_212,
             reference_name="xz -9e",
+            xz_bytes=1_116_212,
             instruction_limit=10**11,
             cmix_bytes=626_302,
         ),
@@ -141,6 +152,7 @@ CORPORA: dict[str, Corpus] = {
             ),
             reference_bytes=9_339_236,
             reference_name="xz -9e",
+            xz_bytes=9_339_236,
             instruction_limit=10**12,
         ),
         Corpus(
@@ -155,6 +167,7 @@ CORPORA: dict[str, Corpus] = {
             ),
             reference_bytes=25_542_120,
             reference_name="xz -9e",
+            xz_bytes=25_542_120,
             instruction_limit=10**13,
             cmix_bytes=4_149_638,
         ),
@@ -171,6 +184,7 @@ CORPORA: dict[str, Corpus] = {
             ),
             reference_bytes=323_209_092,
             reference_name="lossless WebP",
+            xz_bytes=517_555_020,
             instruction_limit=10**13,
         ),
         Corpus(
@@ -185,6 +199,7 @@ CORPORA: dict[str, Corpus] = {
             ),
             reference_bytes=486_235_236,
             reference_name="flac -8 -e -p",
+            xz_bytes=737_238_732,
             instruction_limit=10**13,
         ),
         Corpus(
@@ -199,6 +214,7 @@ CORPORA: dict[str, Corpus] = {
             ),
             reference_bytes=668_318_239,
             reference_name="OpenZL -l 9",
+            xz_bytes=691_908_576,
             instruction_limit=10**13,
         ),
     ]

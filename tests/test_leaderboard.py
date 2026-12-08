@@ -38,6 +38,10 @@ def _write(results: Path, records: dict[str, dict]) -> None:
         (results / f"{name}.json").write_text(json.dumps(r))
 
 
+def _r3(values: list[float | None]) -> list[float | None]:
+    return [v if v is None else round(v, 3) for v in values]
+
+
 def _chart(page: str) -> dict:
     return json.loads(re.search(r'<script id="chart-data" type="application/json">(.*?)</script>', page, re.DOTALL)[1])
 
@@ -59,20 +63,22 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         5,
         ["cedict", "plotly_min_js"],
     )
-    # Geometric mean over both corpora with results. cmix is measured on both, so it sits among the models by score
-    # with the shared reference, unranked; gpt-a has no plotly_min_js run, so it is listed last without a score.
-    assert [(r["model"], r["rank"], r["reward"] and round(r["reward"], 3)) for r in data["overall"]] == [
-        ("cmix v21", None, 1.902),
-        ("claude-b", 1, 1.732),
-        ("xz -9e", None, 1.0),
+    # A score is the compression ratio: records keep the reward the run saw (xz bytes / module bytes on these corpora),
+    # scaled by corpus bytes / xz bytes, 3.463 on cedict and 4.314 on plotly_min_js. Overall is the geometric mean over
+    # both corpora with results. xz and cmix are measured on both, so they sit among the models by score, unranked;
+    # gpt-a has no plotly_min_js run, so it is listed last without a score.
+    assert [(r["model"], r["rank"], r["score"] and round(r["score"], 3)) for r in data["overall"]] == [
+        ("cmix v21", None, 7.354),
+        ("claude-b", 1, 6.695),
+        ("xz -9e", None, 3.865),
         ("gpt-a", None, None),
     ]
     b, a = data["overall"][1], data["overall"][3]
-    assert (b["scores"], b["tokens"], b["calls"], b["budget"], b["provider"], b["color"], b["agent"]) == (
-        [2.0, 1.5], 14_000_000, 4, "12h", "Anthropic", 0, "mini-SWE-agent"
+    assert (_r3(b["scores"]), b["tokens"], b["calls"], b["budget"], b["provider"], b["color"], b["agent"]) == (
+        [6.926, 6.472], 14_000_000, 4, "12h", "Anthropic", 0, "mini-SWE-agent"
     )  # fmt: skip
-    assert (a["scores"], a["provider"], a["color"], [c["name"] for c, _ in a["runs"]]) == (
-        [1.1, None], "OpenAI", 1, ["cedict"]
+    assert (_r3(a["scores"]), a["provider"], a["color"], [c["name"] for c, _ in a["runs"]]) == (
+        [3.809, None], "OpenAI", 1, ["cedict"]
     )  # fmt: skip
 
     corpora = {c["name"]: c for c in data["corpora"]}
@@ -80,11 +86,11 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert {n: c["models"] for n, c in corpora.items() if c["models"]} == {"cedict": 2, "plotly_min_js": 1}
     cedict = corpora["cedict"]
     # claude-b's better 12h run wins; gpt-a's 12h run replaces its 8h run despite the lower score.
-    assert [(r["model"], r["rank"], round(r["reward"], 3), r.get("at")) for r in cedict["rows"]] == [
-        ("cmix v21", None, 2.031, None),
-        ("claude-b", 1, 2.0, [0.0, 1.8, 1.8, 2.0]),
-        ("gpt-a", 2, 1.1, [0.9, 0.9, 0.9, 1.1]),
-        ("xz -9e", None, 1.0, None),
+    assert [(r["model"], r["rank"], round(r["score"], 3), r.get("at") and _r3(r["at"])) for r in cedict["rows"]] == [
+        ("cmix v21", None, 7.033, None),
+        ("claude-b", 1, 6.926, [0.0, 6.233, 6.233, 6.926]),
+        ("gpt-a", 2, 3.809, [3.117, 3.117, 3.117, 3.809]),
+        ("xz -9e", None, 3.463, None),
     ]
     run = cedict["rows"][1]
     assert {k: run[k] for k in ("module_bytes", "instructions", "instruction_limit", "seconds", "tokens", "calls")} == {
@@ -95,8 +101,9 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         "tokens": 7_000_000,
         "calls": 2,
     }
-    assert (run["ratio"], run["bpc"]) == (9_667_667 / 1_400_000, 8 * 1_400_000 / 9_667_667)
-    assert cedict["rows"][2]["curve"] == [[0.5, 0.5, 0.9], [12.0, 12.0, 1.1]]
+    assert run["bpc"] == 8 * 1_400_000 / 9_667_667
+    cs = 9_667_667 / 2_791_784
+    assert cedict["rows"][2]["curve"] == [[0.5, 0.5, 0.9 * cs], [12.0, 12.0, 1.1 * cs]]
     assert cedict["rows"][3]["bpc"] == 8 * 2_791_784 / 9_667_667
 
     out = tmp_path / "site"
@@ -127,14 +134,19 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert re.search(r'href="\.\./style\.css\?v=\w+"', page) and re.search(r'src="\.\./charts\.js\?v=\w+"', page)
     assert 'href="../models/claude-b.html"' in page and 'href="../corpora.html"' in page
     chart = _chart(page)
-    assert (chart["reference"], chart["cmix"], [s["model"] for s in chart["series"]]) == (
-        "xz -9e", 2_791_784 / 1_374_700, ["claude-b", "gpt-a"]
+    assert (chart["baselines"], [s["model"] for s in chart["series"]]) == (
+        [["xz -9e", cs], ["cmix v21", 9_667_667 / 1_374_700]], ["claude-b", "gpt-a"]
     )  # fmt: skip
+    # Scores show four significant figures, the baselines too.
+    assert "<dt>xz -9e</dt><dd>3.463× " in page and "<dt>cmix v21</dt><dd>7.033× " in page and ">6.926×<" in page
     empty = (out / "corpora/enwik9.html").read_text()
     assert "No runs on this corpus yet." in empty and "charts.js" not in empty
     model = (out / "models/claude-b.html").read_text()
     assert 'href="../corpora/cedict.html"' in model and 'href="../corpora/plotly_min_js.html"' in model
-    assert [(p["corpus"], p["reward"]) for p in _chart(model)["panels"]] == [("cedict", 2.0), ("plotly_min_js", 1.5)]
+    assert [(p["corpus"], round(p["score"], 3)) for p in _chart(model)["panels"]] == [
+        ("cedict", 6.926),
+        ("plotly_min_js", 6.472),
+    ]
     assert (out / "corpora.html").read_text().count('class="corpus-card"') == len(CORPORA)
     # Every corpus shows its preview in the gallery under the table, on its card and on its page: an excerpt, an image,
     # the looping video, or the spectrogram with its audio (whose button stays off the cards, which are links).
@@ -143,16 +155,20 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert index.index('<table class="lb">') < index.index('<div class="gallery">') < index.index("<h2>About</h2>")
     assert '<div class="preview audio"><img src="previews/eroica.webp"' in index and 'class="play"' not in cards
     assert '<audio src="previews/eroica.mp3" preload="none"></audio>' in index
+    # The seven text excerpts carry an original badge, inlined without its license comment; media previews have none.
+    assert index.count('<span class="badge" aria-hidden="true"><svg') == cards.count('<span class="badge"') == 7
+    assert "<!--" not in index and '<span class="badge"' in page
     assert '<video src="previews/tears_of_steel.mp4" poster="previews/tears_of_steel.webp" muted loop' in cards
     assert '<pre aria-hidden="true">% % [pa1] /percent (Tw)/' in page and "CC-CEDICT, CC BY-SA 4.0." in page
     tos = (out / "corpora/tears_of_steel.html").read_text()
     assert (
         '<video src="../previews/tears_of_steel.mp4" poster="../previews/tears_of_steel.webp"' in tos
         and "CC BY 3.0" in tos
+        and 'class="badge"' not in tos
     )
 
 
-def test_overall_reference_is_generic_and_cmix_hidden_when_corpora_differ(tmp_path: Path) -> None:
+def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path) -> None:
     _write(
         tmp_path / "results",
         {
@@ -160,17 +176,19 @@ def test_overall_reference_is_generic_and_cmix_hidden_when_corpora_differ(tmp_pa
             "eroica/claude-5-5-opus__12h": _record("claude-5-5-opus", 12, [(12, 0.72)], 1_000_000, "eroica"),
         },
     )
-    # eroica (reference flac) has no cmix measurement, so cmix stays off the overall ranking but remains on cedict's page.
+    # eroica has no cmix measurement, so cmix stays off the overall ranking but remains on cedict's page; xz is measured
+    # everywhere. eroica's reward is relative to flac, so its score is 0.72 x corpus bytes / flac bytes.
     # Known model IDs show their display name; the ID stays in the page URL and on the model page.
     assert [
-        (r["model"], r["name"], r["rank"], round(r["reward"], 4)) for r in site_data(tmp_path / "results")["overall"]
+        (r["model"], r["name"], r["rank"], round(r["score"], 4)) for r in site_data(tmp_path / "results")["overall"]
     ] == [
-        ("claude-5-5-opus", "Claude Opus 5.5", 1, 1.2),
-        ("Reference codecs", "Reference codecs", None, 1.0),
+        ("claude-5-5-opus", "Claude Opus 5.5", 1, 2.9237),
+        ("xz -9e", "xz -9e", None, 1.9786),
     ]
     build(tmp_path / "results", tmp_path / "site")
     index = (tmp_path / "site/index.html").read_text()
-    assert "Reference codecs" in index and "cmix" not in re.search(r"<tbody>.*</tbody>", index, re.DOTALL)[0]
+    tbody = re.search(r"<tbody>.*</tbody>", index, re.DOTALL)[0]
+    assert "General-purpose compressor, run on every file" in tbody and "cmix" not in tbody
     assert '<a class="model" href="models/claude-5-5-opus.html">Claude Opus 5.5</a>' in index
     model = (tmp_path / "site/models/claude-5-5-opus.html").read_text()
     assert "<h1>Claude Opus 5.5</h1>" in model and "<code>claude-5-5-opus</code>" in model
@@ -178,3 +196,8 @@ def test_overall_reference_is_generic_and_cmix_hidden_when_corpora_differ(tmp_pa
         "Claude Opus 5.5"
     ]
     assert "cmix v21" in (tmp_path / "site/corpora/cedict.html").read_text()
+    eroica = (tmp_path / "site/corpora/eroica.html").read_text()
+    assert [b[0] for b in _chart(eroica)["baselines"]] == [
+        "xz -9e",
+        "flac -8 -e -p",
+    ] and "<dt>flac -8 -e -p</dt>" in eroica

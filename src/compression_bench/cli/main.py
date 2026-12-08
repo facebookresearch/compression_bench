@@ -25,11 +25,12 @@ ImageOpt = typer.Option("compression_bench:latest", help="Benchmark image tag")
 @app.command()
 def info() -> None:
     """List the corpora and their baselines."""
-    table = Table("name", "bytes", "reference", "ref ratio", "cmix ratio", "instruction limit")
+    table = Table("name", "bytes", "xz ratio", "reference", "ref ratio", "cmix ratio", "instruction limit")
     for c in CORPORA.values():
+        xz = f"{c.size_bytes / c.xz_bytes:.2f}"
         cmix = f"{c.size_bytes / c.cmix_bytes:.2f}" if c.cmix_bytes else "-"
         ratio = f"{c.size_bytes / c.reference_bytes:.2f}"
-        table.add_row(c.name, f"{c.size_bytes:,}", c.reference_name, ratio, cmix, f"{c.instruction_limit:.0e}")
+        table.add_row(c.name, f"{c.size_bytes:,}", xz, c.reference_name, ratio, cmix, f"{c.instruction_limit:.0e}")
     console.print(table)
 
 

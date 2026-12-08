@@ -7,9 +7,12 @@ module with one import (`env.emit(ptr, len)`) and exports `memory` and `run`. Ca
 emit the corpus byte-for-byte within a fixed instruction (fuel) and memory budget.
 
 The size of a valid module is an upper bound on the corpus's Kolmogorov complexity relative to a
-fixed machine (`compression_bench/wasm-1`: wasmtime with deterministic settings). Reward is
-`reference_bytes / module_bytes`, where the reference is `xz -9e` (or the best standard codec
-for non-text corpora). `compression-bench info` lists every corpus and its baselines.
+fixed machine (`compression_bench/wasm-1`: wasmtime with deterministic settings). The leaderboard
+scores the compression ratio, `corpus_bytes / module_bytes`, ranks models by its geometric mean
+over the corpora and compares them with `xz -9e` on every corpus. The reward a run sees is
+`reference_bytes / module_bytes`, where the reference is `xz -9e` or the best standard codec for
+non-text corpora; it orders submissions the same way. `compression-bench info` lists every
+corpus and its baselines.
 
 There is no submit step. The agent works until its acting-time budget runs out, and snapshots of
 the submission taken along the way give a test-time-compute curve.
