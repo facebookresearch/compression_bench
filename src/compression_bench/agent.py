@@ -140,6 +140,11 @@ class CompressionBenchAgent(DefaultAgent):
             message = super().query()
         except FormatError as e:
             self.calls.append((time.monotonic() - self.start, _call_tokens(e.messages[0])))
+            # The Gemini gateway rejects a request whose user message directly follows a tool result, so record the
+            # failed turn first. It carries the cost, which DefaultAgent reads from the first message.
+            if "gemini" in self.model.config.model_name:
+                cost = e.messages[0]["extra"]["cost"]
+                e.messages.insert(0, {"role": "assistant", "content": "(no tool call)", "extra": {"cost": cost}})
             raise
         self.calls.append((time.monotonic() - self.start, _call_tokens(message)))
         return message
