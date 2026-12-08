@@ -336,6 +336,7 @@ function panels(el, model) {
 }
 
 const draw = {
+  index: () => ttcCard($("#ttc"), D),
   corpus: () => ttcCard($("#ttc"), D),
   model: () => panels($("#panels"), D),
 }[document.body.dataset.page];

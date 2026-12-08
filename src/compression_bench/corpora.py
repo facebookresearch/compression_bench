@@ -7,12 +7,12 @@
 
 `build_corpora.py` rebuilds every file from its upstream source and checks it against
 the pins here. The leaderboard scores the compression ratio, `size_bytes / module_bytes`, and
-compares every corpus with `xz_bytes`, the `xz -9e -T1 -c CORPUS | wc -c` stream. The reward a run
+compares every corpus with `xz_bytes`, the `xz -9e -T1 -c CORPUS | wc -c` stream (XZ Utils 5.2.5). The reward a run
 sees is `reference_bytes / module_bytes`, which orders submissions the same way; the reference is
 a raw stream with no decoder (so it flatters the baseline slightly) except for enwik9's Hutter Prize
 record:
 
-* text corpora: `xz -9e -T1 -c CORPUS | wc -c`
+* text corpora: `xz -9e -T1 -c CORPUS | wc -c` (XZ Utils 5.2.5)
 * `tears_of_steel`: `cwebp -lossless -z 9` (libwebp 1.5.0) of each source PNG frame, summed
 * `eroica`: `flac -8 -e -p` (flac 1.4.3)
 * `qwen_weights`: `zli compress --profile le-u16 --level 9` (OpenZL 0.3.0)

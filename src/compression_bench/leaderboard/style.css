@@ -242,24 +242,25 @@ main {
   color: var(--text);
   font-weight: 600;
 }
-.files {
+.files,
+.ttc-overall {
   margin-top: 36px;
 }
-.files .more {
+:is(.files, .ttc-overall) .more {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   margin: 0 4px 12px;
   font-size: 13px;
 }
-.files .more b {
+:is(.files, .ttc-overall) .more b {
   font-weight: 600;
 }
-.files .more a {
+:is(.files, .ttc-overall) .more a {
   color: var(--accent);
   text-decoration: none;
 }
-.files .more a:hover {
+:is(.files, .ttc-overall) .more a:hover {
   text-decoration: underline;
 }
 .table-card {
@@ -857,7 +858,7 @@ tr.base td.num {
 }
 @media (prefers-reduced-motion: reduce) {
   .preview .badge,
-  .seg,
+  .part,
   .tile {
     transition: none;
   }
@@ -897,7 +898,7 @@ tr.base td.num {
   color: var(--faint);
 }
 /* What the benchmark is made of: one tall segmented bar, blocks in gallery order, each share at its leading edge. */
-.mix-note {
+.lead-note {
   margin: 0 0 10px;
   font-size: 13px;
   color: var(--muted);
@@ -908,7 +909,7 @@ tr.base td.num {
   height: 28px;
   margin-bottom: 8px;
 }
-.seg {
+.part {
   container-type: inline-size;
   display: flex;
   align-items: center;
@@ -919,19 +920,19 @@ tr.base td.num {
   font: 600 12px var(--mono);
   transition: opacity 0.15s ease;
 }
-.seg.dark {
+.part.dark {
   color: #0b0b0b;
 }
-.seg:focus-visible {
+.part:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 @container (max-width: 26px) {
-  .seg b {
+  .part b {
     display: none;
   }
 }
-.mix:has(.seg:is(:hover, :focus-visible)) .seg:not(:hover, :focus-visible) {
+.mix:has(.part:is(:hover, :focus-visible)) .part:not(:hover, :focus-visible) {
   opacity: 0.4;
 }
 .mix-legend {

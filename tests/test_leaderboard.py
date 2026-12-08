@@ -114,7 +114,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         + [f"previews/{f}" for f in ("eroica.webp", "eroica.mp3", "qwen_weights.webp", "tears_of_steel.webp")]
         + ["previews/tears_of_steel.mp4"]
     )
-    # The landing page is one plain table plus About and FAQ, with no chart script; each model row links to its page.
+    # The landing page is the table, the overall curve, the files, About and FAQ; each model row links to its page.
     index = (out / "index.html").read_text()
     assert [h.strip() for h in re.findall(r"<th(?: [^>]*)?>(?:<span[^>]*>)?([^<]+)", index)] == [
         "Model",
@@ -123,7 +123,15 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         "Tokens",
     ]
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
-    assert index.count("<details>") == 7 and "<h2>About</h2>" in index and "charts.js" not in index
+    assert index.count("<details>") == 7 and "<h2>About</h2>" in index and re.search(r'src="charts\.js\?v=\w+"', index)
+    # The overall curve: only claude-b has a run on every corpus. Its score is the harmonic mean of the best scores so
+    # far, 0 until both corpora have one (plotly_min_js at 1 h, cedict at 2 h), with tokens summed over the corpora.
+    overall = _chart(index)
+    assert [[n, round(v, 3)] for n, v in overall["baselines"]] == [["cmix v21", 7.346], ["xz -9e", 3.842]]
+    assert [(s["model"], s["curve"]) for s in overall["series"]] == [
+        ("claude-b", [[1.0, 1.0, 0.0], [2.0, 3.0, 5.6564], [12.0, 24.0, 6.691]])
+    ]
+    assert "General-purpose compressor (XZ Utils 5.2.5), run on every file" in index
     assert '<meta property="og:image" content="https://facebookresearch.github.io/compression_bench/og.png">' in index
     assert (
         re.search(r'href="style\.css\?v=\w+"', index) and 'href="corpora.html"' in index and "curves.html" not in index
@@ -160,7 +168,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         ("Model weights", "model-weights", 1, 0.1),
     ]
     assert "the benchmark is\n    40% text, 30% code and logs, 20% audio and video and 10% model weights." in index
-    assert index.count('class="seg') == 4 and '<div class="tile" data-bucket="model-weights">' in index
+    assert index.count('class="part') == 4 and '<div class="tile" data-bucket="model-weights">' in index
     assert '.tile:not([data-bucket="text"])' in index
     assert index.index('<table class="lb">') < index.index('<div class="gallery">') < index.index("<h2>About</h2>")
     assert '<div class="preview audio"><img src="previews/eroica.webp"' in index and 'class="play"' not in cards
@@ -198,7 +206,7 @@ def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path
     build(tmp_path / "results", tmp_path / "site")
     index = (tmp_path / "site/index.html").read_text()
     tbody = re.search(r"<tbody>.*</tbody>", index, re.DOTALL)[0]
-    assert "General-purpose compressor, run on every file" in tbody and "cmix" not in tbody
+    assert "General-purpose compressor (XZ Utils 5.2.5), run on every file" in tbody and "cmix" not in tbody
     assert '<a class="model" href="models/claude-5-5-opus.html">Claude Opus 5.5</a>' in index
     model = (tmp_path / "site/models/claude-5-5-opus.html").read_text()
     assert "<h1>Claude Opus 5.5</h1>" in model and "<code>claude-5-5-opus</code>" in model

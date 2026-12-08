@@ -10,7 +10,7 @@
 {% block brand %}<span></span>{% endblock %}
 {% block head %}
 <style>
-{% for b in data.buckets %}.files:has(.seg[data-bucket="{{ b.key }}"]:is(:hover, :focus-visible)) .tile:not([data-bucket="{{ b.key }}"]) { opacity: 0.3; }
+{% for b in data.buckets %}.files:has(.part[data-bucket="{{ b.key }}"]:is(:hover, :focus-visible)) .tile:not([data-bucket="{{ b.key }}"]) { opacity: 0.3; }
 {% endfor %}</style>
 {% endblock %}
 {% block main %}
@@ -61,18 +61,29 @@
     <p><b>Score</b> is the compression ratio, the file's size divided by the program's size, averaged over all {{ n }}
     corpora (harmonic mean). There is no fixed maximum: the best possible program for a file is the shortest one that
     prints it, and no one can compute how short that is.</p>
-    <p><b>xz -9e</b> is a general-purpose compressor, run on every file for comparison. Corpus pages add the other
+    <p><b>xz -9e</b> (XZ Utils 5.2.5) is a general-purpose compressor, run on every file for comparison. Corpus pages add the other
     baselines measured there:
     {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "xz -9e") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
     <p>Click a model for its results on each corpus.</p>
   </div>
+  {% if chart.series %}
+  <div class="ttc-overall">
+    <p class="more"><b>Test-time compute</b></p>
+    <p class="lead-note">Each model's overall score from its best submissions so far, against acting time. All {{ n }}
+    corpora run at once, so 4 h is 4 h on every file; a curve starts once the model has a valid submission on all of
+    them.</p>
+    <div class="chart-card" id="ttc"></div>
+    <noscript><p class="muted">The curve needs JavaScript.</p></noscript>
+  </div>
+  <script id="chart-data" type="application/json">{{ chart | tojson }}</script>
+  {% endif %}
   <div class="files">
     <p class="more"><b>The {{ data.corpora | length }} files</b><a href="corpora.html">All corpora →</a></p>
-    <p class="mix-note">Every file has equal weight in the score, so the benchmark is
+    <p class="lead-note">Every file has equal weight in the score, so the benchmark is
     {% for b in data.buckets %}{{ "%.0f" | format(100 * b.share) }}% {{ b.name | lower }}{{ "." if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %}</p>
     <div class="mix" role="group" aria-label="The files by kind">
     {% for b in data.buckets %}
-      <span class="seg{% if loop.index == 4 %} dark{% endif %}" data-bucket="{{ b.key }}" tabindex="0" style="flex: {{ b.files | length }}; background: var(--c{{ loop.index }})" title="{{ b.name }}: {{ b.files | join(', ') }}" aria-label="{{ b.name }}, {{ '%.0f' | format(100 * b.share) }}%: {{ b.files | join(', ') }}"><b>{{ "%.0f" | format(100 * b.share) }}%</b></span>
+      <span class="part{% if loop.index == 4 %} dark{% endif %}" data-bucket="{{ b.key }}" tabindex="0" style="flex: {{ b.files | length }}; background: var(--c{{ loop.index }})" title="{{ b.name }}: {{ b.files | join(', ') }}" aria-label="{{ b.name }}, {{ '%.0f' | format(100 * b.share) }}%: {{ b.files | join(', ') }}"><b>{{ "%.0f" | format(100 * b.share) }}%</b></span>
     {% endfor %}
     </div>
     <ul class="mix-legend">{% for b in data.buckets %}<li><i style="background: var(--c{{ loop.index }})"></i>{{ b.name }}</li>{% endfor %}</ul>
@@ -180,10 +191,10 @@ uv run compression-bench export runs/mine</code></pre>
     score is the harmonic mean over all {{ n }} corpora, one over the mean of module bytes / corpus bytes: the ratio on
     an equal slice of every corpus. A model is ranked once it has a run on every one. Each model
     and corpus counts one run: the longest budget, then the best final score.</p>
-    <p>The leaderboard compares every model with <code>xz -9e</code>, a general-purpose compressor, on every corpus.
-    Corpus pages add a strong standard codec where the modality has one (lossless WebP for
-    <code>tears_of_steel</code>, <code>flac -8 -e -p</code> for <code>eroica</code> and OpenZL for
-    <code>qwen_weights</code>), the Hutter Prize record for <code>enwik9</code>, and <code>cmix v21</code> where it has
+    <p>The leaderboard compares every model with <code>xz -9e</code> (XZ Utils 5.2.5), a general-purpose compressor, on
+    every corpus. Corpus pages add a strong standard codec where the modality has one (lossless WebP from libwebp 1.5.0
+    for <code>tears_of_steel</code>, <code>flac -8 -e -p</code> from flac 1.4.3 for <code>eroica</code> and OpenZL
+    0.3.0 for <code>qwen_weights</code>), the Hutter Prize record for <code>enwik9</code>, and <code>cmix v21</code> where it has
     been measured. Apart from the Hutter Prize record these are raw streams with no decoder, which flatters them
     slightly.</p>
     <p>There is no fixed maximum. The best possible score on a corpus is its size divided by the size of the
@@ -225,3 +236,4 @@ uv run compression-bench export runs/mine</code></pre>
   </a>
 </section>
 {% endblock %}
+{% block scripts %}{% if chart.series %}<script src="{{ root }}charts.js?v={{ assets['charts.js'] }}"></script>{% endif %}{% endblock %}

@@ -103,6 +103,29 @@ def best_so_far(points: list[dict], scale: float) -> list[list[float | None]]:
     return out
 
 
+def harmonic(scores: list[float]) -> float:
+    """One over the mean fraction of each file kept; an invalid run scores 0 and zeroes it."""
+    return 0.0 if 0 in scores else len(scores) / sum(1 / s for s in scores)
+
+
+def aggregate(curves: list[list[list]]) -> list[list[float | None]]:
+    """The overall curve from per-corpus best-so-far curves, all run at once: [hours, million tokens summed over the
+    corpora, harmonic mean of the best scores so far], 0 until every corpus has a point. Only the points where the
+    score changes, and the last, are kept."""
+    latest: list[list | None] = [None] * len(curves)
+    full = []
+    for i, p in sorted(((i, p) for i, c in enumerate(curves) for p in c), key=lambda e: e[1][0]):
+        latest[i] = p
+        tokens = None if any(q and q[1] is None for q in latest) else sum(q[1] for q in latest if q)
+        score = 0.0 if None in latest else harmonic([q[2] for q in latest])
+        point = [round(p[0], 4), tokens if tokens is None else round(tokens, 3), float(f"{score:.5g}")]
+        if full and full[-1][0] == point[0]:
+            full[-1] = point
+        else:
+            full.append(point)
+    return [p for k, p in enumerate(full) if k in (0, len(full) - 1) or p[2] != full[k - 1][2]]
+
+
 def baselines(corpus: Corpus) -> list[dict]:
     """xz on every corpus, then the corpus's own reference codec and cmix where measured. All are raw streams with no
     decoder except the Hutter Prize record."""
@@ -206,22 +229,21 @@ def site_data(results: Path) -> dict:
             "tokens": sum(r["tokens"] or 0 for r in runs.values()),
             "calls": sum(r["calls"] or 0 for r in runs.values()),
             "budget": "/".join(f"{h:g}h" for h in sorted({r["budget_h"] for r in runs.values()})),
+            "curve": aggregate([runs[c["name"]]["curve"] for c in active]) if len(runs) == len(active) else None,
         }
         for m, runs in by_model.items()
     ]
     # xz is the one baseline measured on every corpus; cmix joins it once it is measured on every corpus here too.
     notes = {
-        "xz -9e": "General-purpose compressor, run on every file",
+        "xz -9e": "General-purpose compressor (XZ Utils 5.2.5), run on every file",
         "cmix v21": "State-of-the-art research compressor",
     }
     for name, note in notes.items():
         scores = [next((b["score"] for b in c["baselines"] if b["name"] == name), None) for c in active]
         if None not in scores:
             overall.append({"base": True, "rank": None, "model": name, "name": name, "note": note, "scores": scores})
-    # Harmonic mean: one over the mean fraction of each file the module keeps. An invalid run scores 0 and zeroes it.
     for r in overall:
-        s = r["scores"]
-        r["score"] = None if None in s else 0.0 if 0 in s else len(s) / sum(1 / v for v in s)
+        r["score"] = None if None in r["scores"] else harmonic(r["scores"])
     buckets: dict[str, list[dict]] = {}
     for c in corpora:
         buckets.setdefault(BUCKETS[c["modality"]], []).append(c)
@@ -257,8 +279,14 @@ def build(results: Path, out: Path) -> list[Path]:
         return {"name": c["name"], "baselines": baseline_lines(c), "series": series(c["rows"])}
 
     models = [r for r in data["overall"] if not r["base"]]
+    # The overall curve of every model with a run on each corpus, against the baselines' overall scores.
+    overall = {
+        "name": "all corpora",
+        "baselines": [[r["name"], r["score"]] for r in data["overall"] if r["base"] and r["score"]],
+        "series": [s for s in series(data["overall"]) if s["curve"]],
+    }
     pages = {
-        "index.html": ("index.html", {}),
+        "index.html": ("index.html", {"chart": overall}),
         "corpora.html": ("corpora.html", {}),
         **{f"corpora/{c['name']}.html": ("corpus.html", {"c": c, "chart": chart(c)}) for c in data["corpora"]},
         **{
