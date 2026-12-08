@@ -35,16 +35,18 @@
   "wrap": false
  },
  "tears_of_steel": {
-  "caption": "Frame 108 of 216 (source frame 08908). Tears of Steel, © Blender Foundation | mango.blender.org, CC BY 3.0.",
+  "caption": "All 216 frames, 9 seconds at 24 fps; the still is frame 108 (source frame 08908). Tears of Steel, © Blender Foundation | mango.blender.org, CC BY 3.0.",
   "image": "tears_of_steel.webp",
-  "alt": "A film frame: a man holds a robotic hand to his face in front of a street with a pink holographic sign.",
-  "pixelated": false
+  "alt": "A film shot: a man holds a robotic hand to his face in front of a street with a pink holographic sign.",
+  "pixelated": false,
+  "video": "tears_of_steel.mp4"
  },
  "eroica": {
   "caption": "Spectrogram of the first 12 seconds, 55 Hz to 7 kHz on a log scale: the two E-flat chords, then the cellos' theme. Musopen, public domain.",
   "image": "eroica.webp",
   "alt": "A spectrogram: two bright vertical chord strikes, then horizontal harmonic lines of a melody.",
-  "pixelated": false
+  "pixelated": false,
+  "audio": "eroica.mp3"
  },
  "qwen_weights": {
   "caption": "Layer 0's key projection, the first 128 rows by 320 columns; blue is positive, orange negative. Qwen2.5-0.5B, Apache 2.0.",

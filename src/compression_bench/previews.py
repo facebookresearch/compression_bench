@@ -6,9 +6,9 @@
 """One preview per corpus for the leaderboard site: an image for video, audio and weights, an excerpt for text.
 
 `compression-bench previews --corpora corpora/` reads the built corpora and rewrites `leaderboard/previews/`: a
-WebP per media corpus and `previews.json`, which holds each corpus's excerpt or image name with its caption and
-attribution. The site build copies these files as they are, so it needs neither the corpora nor Pillow. Generating
-them needs the corpora extra (Pillow, soundfile and numpy).
+WebP per media corpus, a clip of the video and of the audio, and `previews.json`, which holds each corpus's excerpt or
+file names with its caption and attribution. The site build copies these files as they are, so it needs neither the
+corpora nor Pillow. Generating them needs the corpora extra (Pillow, soundfile and numpy) and ffmpeg.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 import struct
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -123,21 +124,29 @@ CAPTIONS = {
     "plotly_min_js": "A slice from the middle of the bundle. plotly.js, MIT license.",
     "linux_headers": "The top of include/linux/list.h inside the archive. Linux kernel, GPL-2.0.",
     "thunderbird_log": "The first lines of the log, cut at the edge. Thunderbird logs via Loghub.",
-    "tears_of_steel": "Frame 108 of 216 (source frame 08908). Tears of Steel, © Blender Foundation | "
-    "mango.blender.org, CC BY 3.0.",
+    "tears_of_steel": "All 216 frames, 9 seconds at 24 fps; the still is frame 108 (source frame 08908). Tears of "
+    "Steel, © Blender Foundation | mango.blender.org, CC BY 3.0.",
     "eroica": f"Spectrogram of the first {SECONDS} seconds, 55 Hz to 7 kHz on a log scale: the two E-flat chords, "
     "then the cellos' theme. Musopen, public domain.",
     "qwen_weights": f"Layer 0's key projection, the first {ROWS} rows by {COLS} columns; blue is positive, orange "
     "negative. Qwen2.5-0.5B, Apache 2.0.",
 }
 ALTS = {
-    "tears_of_steel": "A film frame: a man holds a robotic hand to his face in front of a street with a pink "
+    "tears_of_steel": "A film shot: a man holds a robotic hand to his face in front of a street with a pink "
     "holographic sign.",
     "eroica": "A spectrogram: two bright vertical chord strikes, then horizontal harmonic lines of a melody.",
     "qwen_weights": "A heatmap of a weight matrix with horizontal bands of strong positive and negative values.",
 }
 IMAGES = {"tears_of_steel": _frame, "eroica": _spectrogram, "qwen_weights": _weights}
 WRAP = {"enwik9", "zhwiki9", "wiki_en_zh", "plotly_min_js"}
+# Clips the site plays, as ffmpeg input and output options: all 9 s of the video, and the spectrogram's span of audio.
+CLIPS = {
+    "tears_of_steel": ("video", "mp4", ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1920x800", "-r", "24"], [
+        "-vf", f"scale={W}:{H}:flags=lanczos", "-c:v", "libx264", "-crf", "28", "-preset", "veryslow",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    ]),
+    "eroica": ("audio", "mp3", [], ["-t", str(SECONDS), "-c:a", "libmp3lame", "-b:a", "96k"]),
+}  # fmt: skip
 
 
 def build(corpora: Path, out: Path = OUT) -> list[Path]:
@@ -151,6 +160,12 @@ def build(corpora: Path, out: Path = OUT) -> list[Path]:
             IMAGES[name](path).save(img, quality=82, method=6, lossless=name == "qwen_weights")
             written.append(img)
             entry |= {"image": img.name, "alt": ALTS[name], "pixelated": name == "qwen_weights"}
+            if name in CLIPS:
+                kind, ext, before, after = CLIPS[name]
+                clip = out / f"{name}.{ext}"
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *before, "-i", path, *after, clip], check=True)
+                written.append(clip)
+                entry[kind] = clip.name
         else:
             entry |= {"text": _excerpt(name, path), "wrap": name in WRAP}
         previews[name] = entry

@@ -104,7 +104,8 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         ["index.html", "corpora.html", "style.css", "charts.js", "og.png", "favicon.svg"]
         + ["models/claude-b.html", "models/gpt-a.html"]
         + [f"corpora/{n}.html" for n in CORPORA]
-        + ["previews/eroica.webp", "previews/qwen_weights.webp", "previews/tears_of_steel.webp"]
+        + [f"previews/{f}" for f in ("eroica.webp", "eroica.mp3", "qwen_weights.webp", "tears_of_steel.webp")]
+        + ["previews/tears_of_steel.mp4"]
     )
     # The landing page is one plain table plus About and FAQ, with no chart script; each model row links to its page.
     index = (out / "index.html").read_text()
@@ -135,12 +136,20 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert 'href="../corpora/cedict.html"' in model and 'href="../corpora/plotly_min_js.html"' in model
     assert [(p["corpus"], p["reward"]) for p in _chart(model)["panels"]] == [("cedict", 2.0), ("plotly_min_js", 1.5)]
     assert (out / "corpora.html").read_text().count('class="corpus-card"') == len(CORPORA)
-    # Every corpus shows its preview in the index gallery, on its card and on its page: an image or an excerpt.
-    assert index.count('<div class="preview">') == (out / "corpora.html").read_text().count('class="preview"') == 10
-    assert '<a href="corpora/eroica.html"><div class="preview"><img src="previews/eroica.webp"' in index
+    # Every corpus shows its preview in the gallery under the table, on its card and on its page: an excerpt, an image,
+    # the looping video, or the spectrogram with its audio (whose button stays off the cards, which are links).
+    cards = (out / "corpora.html").read_text()
+    assert index.count('<div class="tile"><div class="preview') == cards.count('<div class="preview">') == 10
+    assert index.index('<table class="lb">') < index.index('<div class="gallery">') < index.index("<h2>About</h2>")
+    assert '<div class="preview audio"><img src="previews/eroica.webp"' in index and 'class="play"' not in cards
+    assert '<audio src="previews/eroica.mp3" preload="none"></audio>' in index
+    assert '<video src="previews/tears_of_steel.mp4" poster="previews/tears_of_steel.webp" muted loop' in cards
     assert '<pre aria-hidden="true">% % [pa1] /percent (Tw)/' in page and "CC-CEDICT, CC BY-SA 4.0." in page
     tos = (out / "corpora/tears_of_steel.html").read_text()
-    assert '<img src="../previews/tears_of_steel.webp"' in tos and "CC BY 3.0" in tos
+    assert (
+        '<video src="../previews/tears_of_steel.mp4" poster="../previews/tears_of_steel.webp"' in tos
+        and "CC BY 3.0" in tos
+    )
 
 
 def test_overall_reference_is_generic_and_cmix_hidden_when_corpora_differ(tmp_path: Path) -> None:

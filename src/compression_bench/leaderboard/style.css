@@ -192,11 +192,11 @@ main {
   margin: 0 0 20px;
 }
 .question {
-  font-size: clamp(19px, 2.4vw, 24px);
+  font-size: clamp(18px, 2.2vw, 22px);
   font-weight: 600;
   letter-spacing: -0.01em;
-  margin: 0 auto 12px;
-  max-width: 34ch;
+  margin: 0 auto;
+  text-wrap: balance;
 }
 .lede {
   color: var(--muted);
@@ -242,18 +242,24 @@ main {
   color: var(--text);
   font-weight: 600;
 }
-.board-notes .more {
+.files {
+  margin-top: 36px;
+}
+.files .more {
   display: flex;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 12px;
-  margin-top: 10px;
+  margin: 0 4px 12px;
+  font-size: 13px;
 }
-.board-notes a {
+.files .more b {
+  font-weight: 600;
+}
+.files .more a {
   color: var(--accent);
   text-decoration: none;
 }
-.board-notes a:hover {
+.files .more a:hover {
   text-decoration: underline;
 }
 .table-card {
@@ -747,11 +753,65 @@ tr.base td.num {
 .preview:has(pre) {
   background: var(--surface-subtle);
 }
-.preview img {
+.preview {
+  position: relative;
+}
+.preview img,
+.preview video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.preview.audio img {
+  object-fit: fill;
+}
+.play {
+  position: absolute;
+  z-index: 1;
+  left: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.92);
+  color: #0b0d12;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+.play:hover {
+  background: #fff;
+}
+.play::before {
+  content: "";
+  width: 11px;
+  height: 12px;
+  margin-left: 2px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.playing .play::before {
+  width: 3px;
+  margin: 0 7px 0 0;
+  clip-path: none;
+  box-shadow: 6px 0 currentColor;
+}
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--t, 0) * 100%);
+  width: 2px;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.playing .playhead {
+  opacity: 0.9;
 }
 .preview img.pixelated {
   image-rendering: pixelated;
@@ -798,31 +858,38 @@ tr.base td.num {
 .gallery {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px 12px;
-  margin: 24px 0 28px;
+  gap: 16px 12px;
 }
-.reading .gallery a {
+.tile {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 11px;
+  gap: 7px;
+}
+.tile a {
+  font-size: 12px;
   color: var(--muted);
   text-decoration: none;
 }
-.reading .gallery a:hover {
+.tile a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.tile:hover a {
   color: var(--accent);
+}
+.tile:hover .preview {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .gallery .preview {
   aspect-ratio: 4 / 3;
   border-radius: 8px;
 }
-.gallery a:hover .preview {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 .gallery pre {
-  padding: 6px 7px;
-  font-size: 6px;
+  padding: 7px 8px;
+  font-size: 7px;
 }
 @media (max-width: 860px) {
   .corpus-head {

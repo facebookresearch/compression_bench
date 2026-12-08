@@ -42,8 +42,15 @@ PROVIDERS = {"claude": "Anthropic", "gpt": "OpenAI", "gemini": "Google"}
 NAMES = {
     "claude-5-1-fable": "Claude Fable 5.1",
     "claude-5-5-opus": "Claude Opus 5.5",
+    "claude-5-5-sonnet": "Claude Sonnet 5.5",
+    "gemini-4-carbon": "Gemini 4 Carbon",
+    "gemini-4-hydrogen": "Gemini 4 Hydrogen",
+    "gemini-4-neon": "Gemini 4 Neon",
     "gpt-6-astra": "GPT-6 Astra",
     "gpt-6-luna": "GPT-6 Luna",
+    "gpt-6-1-terra": "GPT-6.1 Terra",
+    "gpt-6-2-astra": "GPT-6.2 Astra",
+    "gpt-6-2-sol": "GPT-6.2 Sol",
 }
 # Records written by `compression-bench run` do not name their agent.
 AGENT = "mini-SWE-agent"
@@ -254,9 +261,14 @@ def build(results: Path, out: Path) -> list[Path]:
     (out / "previews").mkdir(parents=True, exist_ok=True)
     for f in [*assets, "og.png", "favicon.svg"]:
         shutil.copy(SITE / f, out / f)
-    images = [shutil.copy(SITE / "previews" / p["image"], out / "previews") for p in PREVIEWS.values() if "image" in p]
+    media = [
+        shutil.copy(SITE / "previews" / p[k], out / "previews")
+        for p in PREVIEWS.values()
+        for k in ("image", "video", "audio")
+        if k in p
+    ]
     for path, (template, context) in pages.items():
         (out / path).parent.mkdir(exist_ok=True)
         root = "../" * path.count("/")
         (out / path).write_text(env.get_template(template).render(data=data, assets=assets, root=root, **context))
-    return [*(out / p for p in pages), *(out / f for f in [*assets, "og.png", "favicon.svg"]), *map(Path, images)]
+    return [*(out / p for p in pages), *(out / f for f in [*assets, "og.png", "favicon.svg"]), *map(Path, media)]

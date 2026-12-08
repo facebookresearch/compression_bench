@@ -28,7 +28,7 @@
 <div class="corpus-grid">
 {% for c in data.corpora %}
   <a class="corpus-card" href="corpora/{{ c.name }}.html" data-modality="{{ c.modality }}">
-    {{ preview(c.preview, root) }}
+    {{ preview(c.preview, root, play=false) }}
     <h3 class="mono">{{ c.name }}</h3>
     <p>{{ c.description | prose }}</p>
     <div class="facts"><span class="chip">{{ c.modality }}</span><span class="mono faint">{{ c.size_bytes | size }}</span><span class="faint">vs {{ c.reference_name }}</span></div>

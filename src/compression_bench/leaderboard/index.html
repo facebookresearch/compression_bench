@@ -13,9 +13,7 @@
 {% set budget = data.overall | rejectattr("base") | map(attribute="budget") | unique | join(", ") %}
 <section class="hero">
   <h1 class="wordmark">compression<span>_bench</span></h1>
-  <p class="question">How small can an agent compress a file?</p>
-  <p class="lede">We give an agent a file. It has to compress the file by writing the smallest program it can that
-  prints that file back out exactly. The smaller the program, the better the compression.</p>
+  <p class="question">How much can LMs compress real-world text, audio and video files?</p>
 </section>
 
 <section class="board">
@@ -60,7 +58,15 @@
     the shortest one that prints it, and no one can compute how short that is.</p>
     <p><b>Reference codecs</b> are a strong standard compressor for each corpus:
     {% for name in data.corpora | selectattr("models") | map(attribute="reference_name") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
-    <p class="more"><span>Click a model for its results on each corpus.</span><a href="corpora.html">All {{ data.corpora | length }} corpora →</a></p>
+    <p>Click a model for its results on each corpus.</p>
+  </div>
+  <div class="files">
+    <p class="more"><b>The {{ data.corpora | length }} files</b><a href="corpora.html">All corpora →</a></p>
+    <div class="gallery">
+    {% for c in data.corpora %}
+      <div class="tile">{{ preview(c.preview, root) }}<a class="mono" href="corpora/{{ c.name }}.html">{{ c.name }}</a></div>
+    {% endfor %}
+    </div>
   </div>
 </section>
 
@@ -71,11 +77,6 @@
   much as it can, with no internet access. Its output is a single self-contained file, <code>submission.wasm</code>: a
   <a class="tip" href="https://webassembly.org/" title="A compact, sandboxed binary format for programs. C, C++, Rust and other languages compile to it; it runs in browsers and in standalone runtimes like Wasmtime.">WebAssembly</a>
   program that prints the original file.</p>
-  <div class="gallery">
-  {% for c in data.corpora %}
-    <a href="corpora/{{ c.name }}.html">{{ preview(c.preview, root) }}<span class="mono">{{ c.name }}</span></a>
-  {% endfor %}
-  </div>
   <p>Nothing restricts how the agent compresses, as long as the decoder fits in that program. Many submissions so far
   are context-mixing compressors: several small models each predict the next bit from a different context (the previous
   bytes, the current word, the line above), small neural networks that keep learning while the program runs combine
