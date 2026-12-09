@@ -143,6 +143,8 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         "Tokens",
     ]
     assert index.index('<div class="files">') < index.index('<div class="ttc-overall">') < index.index("<h2>About</h2>")
+    # Agent and Tokens fold away until the "Detailed" switch above the table is on.
+    assert '<label class="switch"><input type="checkbox" id="detailed">Detailed</label>' in index
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
     # Rows carry their provider, shown as a stripe with a key above the table.
     assert '<tr class="prov-anthropic" data-href="models/claude-b.html">' in index
