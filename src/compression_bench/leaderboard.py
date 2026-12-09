@@ -66,6 +66,8 @@ BUCKETS = {
 }
 # Records written by `compression-bench run` do not name their agent.
 AGENT = "mini-SWE-agent"
+# Reasoning effort of a run that asks for none: its API's default, as the API reports it; Claude and Gemini report none.
+DEFAULT_THINKING = {"gpt": "medium"}
 # Modality and upstream source of each corpus, as pinned in build_corpora.py.
 SOURCES = {
     "enwik9": ("Text", "http://mattmahoney.net/dc/textdata.html"),
@@ -167,6 +169,8 @@ def site_data(results: Path) -> dict:
                     "model": m,
                     **model[m],
                     "agent": r["run"].get("agent", AGENT),
+                    "thinking": (r["run"].get("model_kwargs") or {}).get("reasoning_effort")
+                    or DEFAULT_THINKING.get(m.split("-")[0], "default"),
                     "score": final["reward"] * scale,
                     "valid": final["valid"] == 1.0,
                     "module_bytes": final.get("module_bytes"),
@@ -224,6 +228,7 @@ def site_data(results: Path) -> dict:
             "model": m,
             **model[m],
             "agent": next(iter(runs.values()))["agent"],
+            "thinking": "/".join(sorted({r["thinking"] for r in runs.values()})),
             "runs": [(c, runs[c["name"]]) for c in active if c["name"] in runs],
             "scores": [runs[c["name"]]["score"] if c["name"] in runs else None for c in active],
             "tokens": sum(r["tokens"] or 0 for r in runs.values()),

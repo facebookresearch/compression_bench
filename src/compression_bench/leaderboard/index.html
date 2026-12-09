@@ -31,6 +31,7 @@
         <tr>
           <th>Model</th>
           <th class="agent">Agent</th>
+          <th class="thinking">Thinking</th>
           <th class="num"><span class="tip" title="Harmonic mean over the {{ n }} corpora of corpus bytes / program bytes">Score</span><small>higher is better</small></th>
           <th class="num tokens">Tokens<small>lower is better</small></th>
         </tr>
@@ -41,6 +42,7 @@
         <tr class="base">
           <td>{{ r.name }}<small class="sub">{{ r.note }}</small></td>
           <td class="agent"></td>
+          <td class="thinking"></td>
           <td class="num score">{{ r.score | x }}</td>
           <td class="tokens"></td>
         </tr>
@@ -49,6 +51,7 @@
         <tr data-href="{{ href }}">
           <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
           <td class="agent mono">{{ r.agent }}</td>
+          <td class="thinking mono">{{ r.thinking }}</td>
           <td class="num score">{% if r.score %}{{ r.score | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
           <td class="num tokens">{{ r.tokens | si }}</td>
         </tr>
@@ -64,6 +67,8 @@
     <p><b>xz -9e</b> (XZ Utils 5.2.5) is a general-purpose compressor, run on every file for comparison. Corpus pages add the other
     baselines measured there:
     {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "xz -9e") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
+    <p><b>Thinking</b> is the reasoning effort a model ran with. A run that asks for none gets its API's default:
+    the GPT models report theirs as medium; Claude and Gemini don't report theirs.</p>
     <p>Click a model for its results on each corpus.</p>
   </div>
   {% if chart.series %}

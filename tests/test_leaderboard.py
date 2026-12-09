@@ -11,10 +11,16 @@ from compression_bench.corpora import CORPORA
 from compression_bench.leaderboard import build, site_data
 
 
-def _record(model: str, budget_h: float, rewards: list[tuple[float, float]], module_bytes: int, corpus: str) -> dict:
+def _record(
+    model: str, budget_h: float, rewards: list[tuple[float, float]], module_bytes: int, corpus: str, **model_kwargs
+) -> dict:
     c = CORPORA[corpus]
     return {
-        "run": {"model_name": f"openai/{model}", "instruction_limit": c.instruction_limit},
+        "run": {
+            "model_name": f"openai/{model}",
+            "instruction_limit": c.instruction_limit,
+            "model_kwargs": model_kwargs,
+        },
         "final": {
             "corpus": corpus,
             "valid": 1.0,
@@ -53,7 +59,9 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
             "cedict/gpt-a__8h": _record("gpt-a", 8, [(0.5, 1.5), (3, 1.2), (8, 1.4)], 2_000_000, "cedict"),
             "cedict/gpt-a__12h": _record("gpt-a", 12, [(0.5, 0.9), (12, 1.1)], 2_500_000, "cedict"),
             "cedict/claude-b__12h_crashed": _record("claude-b", 12, [(1, 1.0), (12, 1.0)], 2_800_000, "cedict"),
-            "cedict/claude-b__12h": _record("claude-b", 12, [(2, 1.8), (12, 2.0)], 1_400_000, "cedict"),
+            "cedict/claude-b__12h": _record(
+                "claude-b", 12, [(2, 1.8), (12, 2.0)], 1_400_000, "cedict", reasoning_effort="high"
+            ),
             "plotly_min_js/claude-b__12h": _record("claude-b", 12, [(1, 1.2), (12, 1.5)], 744_141, "plotly_min_js"),
         },
     )
@@ -77,6 +85,8 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert (_r3(b["scores"]), b["tokens"], b["calls"], b["budget"], b["provider"], b["color"], b["agent"]) == (
         [6.926, 6.472], 14_000_000, 4, "12h", "Anthropic", 0, "mini-SWE-agent"
     )  # fmt: skip
+    # Thinking is the effort a run asked for, else the API default: medium for GPT models, unreported for the rest.
+    assert (b["thinking"], a["thinking"]) == ("default/high", "medium")
     assert (_r3(a["scores"]), a["provider"], a["color"], [c["name"] for c, _ in a["runs"]]) == (
         [3.809, None], "OpenAI", 1, ["cedict"]
     )  # fmt: skip
@@ -119,6 +129,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert [h.strip() for h in re.findall(r"<th(?: [^>]*)?>(?:<span[^>]*>)?([^<]+)", index)] == [
         "Model",
         "Agent",
+        "Thinking",
         "Score",
         "Tokens",
     ]

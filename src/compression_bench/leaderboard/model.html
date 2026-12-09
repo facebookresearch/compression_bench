@@ -12,7 +12,7 @@
 <a class="back" href="{{ home }}">← Leaderboard</a>
 <header class="page-head">
   <h1>{{ m.name }}</h1>
-  <p class="lede">{% if m.provider %}{{ m.provider }} · {% endif %}{{ m.agent }} · <code>{{ m.model }}</code></p>
+  <p class="lede">{% if m.provider %}{{ m.provider }} · {% endif %}{{ m.agent }} · {{ m.thinking }} thinking · <code>{{ m.model }}</code></p>
   <dl class="stats">
     <div><dt>Overall score</dt><dd>{% if m.score %}<b class="accent">{{ m.score | x }}</b> <span class="faint">rank {{ m.rank }} of {{ ranked | length }}</span>{% else %}<span class="faint">unranked · {{ m.runs | length }}/{{ data.active | length }} corpora</span>{% endif %}</dd></div>
     <div><dt>Tokens</dt><dd>{{ m.tokens | si }}</dd></div>

@@ -335,7 +335,8 @@ tr[data-href]:hover td {
 .model:hover {
   text-decoration: underline;
 }
-td.agent {
+td.agent,
+td.thinking {
   color: var(--muted);
   font-size: 14px;
 }
@@ -1238,7 +1239,8 @@ tr.base td.num {
     padding: 0 12px;
     height: 54px;
   }
-  .agent {
+  .agent,
+  .thinking {
     display: none;
   }
   .flow ol {
