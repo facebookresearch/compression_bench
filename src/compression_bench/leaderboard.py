@@ -5,7 +5,8 @@
 
 """Static leaderboard site built from the exported records under `results/`.
 
-Each model and corpus counts one run: the longest budget, then the best final score. A score is the compression ratio,
+Each entry (a model, or a model at a reasoning effort it asked for) and corpus counts one run: the longest budget,
+then the best final score. A score is the compression ratio,
 corpus bytes / module bytes. Overall ranks models by the harmonic mean of their scores over every corpus with results;
 baselines sit among them unranked. `build` renders plain
 pages from the Jinja templates in `leaderboard/` (the leaderboard, the corpora, one page per corpus and one per
@@ -83,11 +84,20 @@ SOURCES = {
 }
 
 
+def entry(run: dict) -> tuple[str, str, str | None]:
+    """(entry, model ID, reasoning effort the run asked for). A run that asks for an effort competes as its own entry,
+    `<model>-<effort>`, like another version of the model. Responses API runs pass `reasoning`, chat completions runs
+    `reasoning_effort`."""
+    kw = run.get("model_kwargs") or {}
+    m, e = run["model_name"].split("/")[-1], kw.get("reasoning", {}).get("effort") or kw.get("reasoning_effort")
+    return (f"{m}-{e}" if e else m), m, e
+
+
 def select(records: list[dict]) -> list[dict]:
-    """One record per (corpus, model): the longest budget, then the best final score."""
+    """One record per (corpus, entry): the longest budget, then the best final score."""
     best: dict[tuple[str, str], dict] = {}
     for r in records:
-        key = (r["final"]["corpus"], r["run"]["model_name"])
+        key = (r["final"]["corpus"], entry(r["run"])[0])
         if key not in best or (r["budget_sec"], r["final"]["reward"]) > (
             best[key]["budget_sec"],
             best[key]["final"]["reward"],
@@ -148,10 +158,18 @@ def ranked(rows: list[dict]) -> list[dict]:
 def site_data(results: Path) -> dict:
     paths = sorted(results.glob("*/*.json"))
     records = select([json.loads(p.read_text()) for p in paths])
-    models = sorted({r["run"]["model_name"].split("/")[-1] for r in records})
+    entries = {entry(r["run"]) for r in records}
+    models = sorted({m for _, m, _ in entries})
     model = {
-        m: {"name": NAMES.get(m, m), "color": i if i < SLOTS else None, "provider": PROVIDERS.get(m.split("-")[0])}
-        for i, m in enumerate(models)
+        k: {
+            "name": NAMES.get(m, m) + (f" ({e})" if e else ""),
+            # A thinking level keeps its model's color and draws dashed.
+            "color": i if (i := models.index(m)) < SLOTS else None,
+            "dash": e is not None,
+            "provider": PROVIDERS.get(m.split("-")[0]),
+            "thinking": e or DEFAULT_THINKING.get(m.split("-")[0], "default"),
+        }
+        for k, m, e in sorted(entries)
     }
     corpora = []
     for name, corpus in CORPORA.items():
@@ -160,8 +178,7 @@ def site_data(results: Path) -> dict:
         scale = corpus.size_bytes / corpus.reference_bytes
         rows = []
         for r in runs:
-            curve, final, m = best_so_far(r["points"], scale), r["final"], r["run"]["model_name"].split("/")[-1]
-            kw = r["run"].get("model_kwargs") or {}
+            curve, final, m = best_so_far(r["points"], scale), r["final"], entry(r["run"])[0]
             # Size, bpc and the timing fields are missing when the final submission is invalid; it scores 0.
             rows.append(
                 {
@@ -170,10 +187,6 @@ def site_data(results: Path) -> dict:
                     "model": m,
                     **model[m],
                     "agent": r["run"].get("agent", AGENT),
-                    # Responses API runs pass `reasoning`, chat completions runs `reasoning_effort`.
-                    "thinking": kw.get("reasoning", {}).get("effort")
-                    or kw.get("reasoning_effort")
-                    or DEFAULT_THINKING.get(m.split("-")[0], "default"),
                     "score": final["reward"] * scale,
                     "valid": final["valid"] == 1.0,
                     "module_bytes": final.get("module_bytes"),
@@ -231,7 +244,6 @@ def site_data(results: Path) -> dict:
             "model": m,
             **model[m],
             "agent": next(iter(runs.values()))["agent"],
-            "thinking": "/".join(sorted({r["thinking"] for r in runs.values()})),
             "runs": [(c, runs[c["name"]]) for c in active if c["name"] in runs],
             "scores": [runs[c["name"]]["score"] if c["name"] in runs else None for c in active],
             "tokens": sum(r["tokens"] or 0 for r in runs.values()),
@@ -277,7 +289,7 @@ def build(results: Path, out: Path) -> list[Path]:
     data = site_data(results)
 
     def series(rows: list[dict]) -> list[dict]:
-        keys = ("model", "name", "color", "score", "curve")
+        keys = ("model", "name", "color", "dash", "score", "curve")
         return [{k: r[k] for k in keys} for r in rows if not r["base"]]
 
     def baseline_lines(c: dict) -> list[list]:
@@ -306,6 +318,8 @@ def build(results: Path, out: Path) -> list[Path]:
                         "panels": [
                             {
                                 **series([run])[0],
+                                # Alone in its panel, a thinking level needs no dashes to tell it from its model.
+                                "dash": False,
                                 "corpus": c["name"],
                                 "baselines": baseline_lines(c),
                             }

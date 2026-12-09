@@ -24,6 +24,7 @@
 <section class="board">
   <div class="board-meta">
     <span>{{ n }} corpora · {{ budget }} acting budget · Updated {{ data.generated }}</span>
+    <span class="providers">{% for p in data.overall | rejectattr("base") | map(attribute="provider") | select | unique | sort %}<span class="prov-{{ p | lower }}"><i></i>{{ p }}</span>{% endfor %}</span>
   </div>
   <div class="table-card">
     <table class="lb">
@@ -48,7 +49,7 @@
         </tr>
         {% else %}
         {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
-        <tr data-href="{{ href }}">
+        <tr class="prov-{{ r.provider | lower }}" data-href="{{ href }}">
           <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
           <td class="agent mono">{{ r.agent }}</td>
           <td class="thinking mono">{{ r.thinking }}</td>
@@ -68,7 +69,8 @@
     baselines measured there:
     {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "xz -9e") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
     <p><b>Thinking</b> is the reasoning effort a model ran with. A run that asks for none gets its API's default:
-    the GPT models report theirs as medium; Claude and Gemini don't report theirs.</p>
+    the GPT models report theirs as medium; Claude and Gemini don't report theirs. A model run at a set effort is its
+    own entry, named with the effort; its curves keep the model's color, dashed.</p>
     <p>Click a model for its results on each corpus.</p>
   </div>
   {% if chart.series %}

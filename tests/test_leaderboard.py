@@ -59,8 +59,9 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
             "cedict/gpt-a__8h": _record("gpt-a", 8, [(0.5, 1.5), (3, 1.2), (8, 1.4)], 2_000_000, "cedict"),
             "cedict/gpt-a__12h": _record("gpt-a", 12, [(0.5, 0.9), (12, 1.1)], 2_500_000, "cedict"),
             "cedict/claude-b__12h_crashed": _record("claude-b", 12, [(1, 1.0), (12, 1.0)], 2_800_000, "cedict"),
-            "cedict/claude-b__12h": _record(
-                "claude-b", 12, [(2, 1.8), (12, 2.0)], 1_400_000, "cedict", reasoning={"effort": "high"}
+            "cedict/claude-b__12h": _record("claude-b", 12, [(2, 1.8), (12, 2.0)], 1_400_000, "cedict"),
+            "cedict/claude-b__12hmax": _record(
+                "claude-b", 12, [(4, 0.5)], 5_000_000, "cedict", reasoning={"effort": "max"}
             ),
             "plotly_min_js/claude-b__12h": _record("claude-b", 12, [(1, 1.2), (12, 1.5)], 744_141, "plotly_min_js"),
         },
@@ -68,32 +69,39 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     data = site_data(tmp_path / "results")
     assert (data["machine"], data["files"], data["active"]) == (
         "compression_bench/wasm-1",
-        5,
+        6,
         ["cedict", "plotly_min_js"],
     )
     # A score is the compression ratio: records keep the reward the run saw (xz bytes / module bytes on these corpora),
     # scaled by corpus bytes / xz bytes, 3.463 on cedict and 4.314 on plotly_min_js. Overall is the harmonic mean over
     # both corpora with results. xz and cmix are measured on both, so they sit among the models by score, unranked;
-    # gpt-a has no plotly_min_js run, so it is listed last without a score.
+    # gpt-a has no plotly_min_js run, so it is listed last without a score. claude-b's run at max reasoning effort is
+    # an entry of its own, like another model version, not a third run of claude-b to pick from.
     assert [(r["model"], r["rank"], r["score"] and round(r["score"], 3)) for r in data["overall"]] == [
         ("cmix v21", None, 7.346),
         ("claude-b", 1, 6.691),
         ("xz -9e", None, 3.842),
+        ("claude-b-max", None, None),
         ("gpt-a", None, None),
     ]
-    b, a = data["overall"][1], data["overall"][3]
+    b, bmax, a = data["overall"][1], data["overall"][3], data["overall"][4]
     assert (_r3(b["scores"]), b["tokens"], b["calls"], b["budget"], b["provider"], b["color"], b["agent"]) == (
         [6.926, 6.472], 14_000_000, 4, "12h", "Anthropic", 0, "mini-SWE-agent"
     )  # fmt: skip
-    # Thinking is the effort a run asked for, else the API default: medium for GPT models, unreported for the rest.
-    assert (b["thinking"], a["thinking"]) == ("default/high", "medium")
+    # Thinking is the effort a run asked for, else the API default: medium for GPT models, unreported for the rest. A
+    # thinking level keeps its model's color and draws dashed.
+    assert [(r["name"], r["thinking"], r["color"], r["dash"]) for r in (b, bmax, a)] == [
+        ("claude-b", "default", 0, False),
+        ("claude-b (max)", "max", 0, True),
+        ("gpt-a", "medium", 1, False),
+    ]
     assert (_r3(a["scores"]), a["provider"], a["color"], [c["name"] for c, _ in a["runs"]]) == (
         [3.809, None], "OpenAI", 1, ["cedict"]
     )  # fmt: skip
 
     corpora = {c["name"]: c for c in data["corpora"]}
     assert list(corpora) == list(CORPORA)
-    assert {n: c["models"] for n, c in corpora.items() if c["models"]} == {"cedict": 2, "plotly_min_js": 1}
+    assert {n: c["models"] for n, c in corpora.items() if c["models"]} == {"cedict": 3, "plotly_min_js": 1}
     cedict = corpora["cedict"]
     # claude-b's better 12h run wins; gpt-a's 12h run replaces its 8h run despite the lower score.
     assert [(r["model"], r["rank"], round(r["score"], 3), r.get("at") and _r3(r["at"])) for r in cedict["rows"]] == [
@@ -101,6 +109,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         ("claude-b", 1, 6.926, [0.0, 6.233, 6.233, 6.926]),
         ("gpt-a", 2, 3.809, [3.117, 3.117, 3.117, 3.809]),
         ("xz -9e", None, 3.463, None),
+        ("claude-b-max", 3, 1.731, [0.0, 1.731, 1.731, 1.731]),
     ]
     run = cedict["rows"][1]
     assert {k: run[k] for k in ("module_bytes", "instructions", "instruction_limit", "seconds", "tokens", "calls")} == {
@@ -119,7 +128,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     out = tmp_path / "site"
     assert sorted(p.relative_to(out).as_posix() for p in build(tmp_path / "results", out)) == sorted(
         ["index.html", "corpora.html", "style.css", "charts.js", "og.png", "favicon.svg"]
-        + ["models/claude-b.html", "models/gpt-a.html"]
+        + ["models/claude-b.html", "models/claude-b-max.html", "models/gpt-a.html"]
         + [f"corpora/{n}.html" for n in CORPORA]
         + [f"previews/{f}" for f in ("eroica.webp", "eroica.mp3", "qwen_weights.webp", "tears_of_steel.webp")]
         + ["previews/tears_of_steel.mp4"]
@@ -134,6 +143,9 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         "Tokens",
     ]
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
+    # Rows carry their provider, shown as a stripe with a key above the table.
+    assert '<tr class="prov-anthropic" data-href="models/claude-b.html">' in index
+    assert '<span class="prov-anthropic"><i></i>Anthropic</span><span class="prov-openai"><i></i>OpenAI</span>' in index
     assert index.count("<details>") == 7 and "<h2>About</h2>" in index and re.search(r'src="charts\.js\?v=\w+"', index)
     # The overall curve: only claude-b has a run on every corpus. Its score is the harmonic mean of the best scores so
     # far, 0 until both corpora have one (plotly_min_js at 1 h, cedict at 2 h), with tokens summed over the corpora.
@@ -152,10 +164,12 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     page = (out / "corpora/cedict.html").read_text()
     assert re.search(r'href="\.\./style\.css\?v=\w+"', page) and re.search(r'src="\.\./charts\.js\?v=\w+"', page)
     assert 'href="../models/claude-b.html"' in page and 'href="../corpora.html"' in page
+    assert '<tr class="prov-anthropic" data-href="../models/claude-b.html">' in page
     chart = _chart(page)
-    assert (chart["baselines"], [s["model"] for s in chart["series"]]) == (
-        [["xz -9e", cs], ["cmix v21", 9_667_667 / 1_374_700]], ["claude-b", "gpt-a"]
-    )  # fmt: skip
+    assert (chart["baselines"], [(s["model"], s["dash"]) for s in chart["series"]]) == (
+        [["xz -9e", cs], ["cmix v21", 9_667_667 / 1_374_700]],
+        [("claude-b", False), ("gpt-a", False), ("claude-b-max", True)],
+    )
     # Scores show four significant figures, the baselines too.
     assert "<dt>xz -9e</dt><dd>3.463× " in page and "<dt>cmix v21</dt><dd>7.033× " in page and ">6.926×<" in page
     empty = (out / "corpora/enwik9.html").read_text()

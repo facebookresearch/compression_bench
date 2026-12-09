@@ -14,6 +14,11 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const color = (i) => (i == null ? "var(--c-other)" : `var(--c${i + 1})`);
+// A thinking level's series wears its model's color, dashed.
+const swatch = (s) =>
+  s.dash
+    ? `<span class="dash" style="color:${color(s.color)}"></span>`
+    : `<span class="dot" style="background:${color(s.color)}"></span>`;
 // Four significant figures: scores run from about 1.5 (model weights) to the hundreds (logs).
 const fx = (v) =>
   v == null
@@ -219,7 +224,7 @@ function drawTTC(
   el.innerHTML = `<div class="plot"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Best score so far on ${esc(c.name)} against ${xi ? "tokens" : "acting time"}">
     ${axes(W, H, m, X, Y, xt, yt, xl, yl, mini ? "" : xi ? "Tokens" : "Acting time", mini ? "" : "Score (corpus / module)")}
     ${rules}
-    ${series.map((s, i) => `<path class="series" data-model="${esc(s.model)}" d="${path(pts[i])}" style="stroke:${color(s.color)}"/>`).join("")}
+    ${series.map((s, i) => `<path class="series" data-model="${esc(s.model)}" d="${path(pts[i])}" style="stroke:${color(s.color)}${s.dash ? ";stroke-dasharray:6 4" : ""}"/>`).join("")}
     ${series
       .map((s, i) => {
         const q = pts[i].at(-1);
@@ -253,7 +258,7 @@ function drawTTC(
     const rows = vals
       .map(
         ([s, q]) =>
-          `<div class="tr"><span class="dot" style="background:${color(s.color)}"></span><span>${esc(s.name)}</span><b>${fx(q[2])}</b></div>`,
+          `<div class="tr">${swatch(s)}<span>${esc(s.name)}</span><b>${fx(q[2])}</b></div>`,
       )
       .join("");
     tip(
@@ -273,7 +278,7 @@ function drawTTC(
 // A TTC chart with axis controls and a legend that hides (click) or highlights (hover) a model. View state lives on
 // the element so redraws on resize or corpus change keep it.
 function ttcCard(el, c) {
-  const S = (el.state ??= { x: "time", scale: "lin", hidden: new Set() });
+  const S = (el.state ??= { x: "time", scale: "log", hidden: new Set() });
   const shown = c.series.filter((s) => !S.hidden.has(s.model));
   el.innerHTML = `<div class="controls">${seg(
     "x",
@@ -295,7 +300,7 @@ function ttcCard(el, c) {
     <div class="legend" role="group" aria-label="Models">${c.series
       .map(
         (s) =>
-          `<button type="button" class="lg${S.hidden.has(s.model) ? " off" : ""}" data-model="${esc(s.model)}" aria-pressed="${!S.hidden.has(s.model)}"><span class="dot" style="background:${color(s.color)}"></span>${esc(s.name)}<b>${fx(s.score)}</b></button>`,
+          `<button type="button" class="lg${S.hidden.has(s.model) ? " off" : ""}" data-model="${esc(s.model)}" aria-pressed="${!S.hidden.has(s.model)}">${swatch(s)}${esc(s.name)}<b>${fx(s.score)}</b></button>`,
       )
       .join("")}</div><div class="ttc-plot"></div>`;
   drawTTC($(".ttc-plot", el), c, shown, { x: S.x, scale: S.scale });
@@ -330,6 +335,7 @@ function panels(el, model) {
   $$(".mini", el).forEach((m, i) => {
     const p = model.panels[i];
     drawTTC(m, { name: p.corpus, baselines: p.baselines }, [p], {
+      scale: "log",
       mini: true,
     });
   });

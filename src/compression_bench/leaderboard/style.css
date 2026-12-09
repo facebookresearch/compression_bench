@@ -29,6 +29,10 @@
   --c7: #6250d6;
   --c8: #e34948;
   --c-other: #94a3b8;
+  /* Leaderboard row stripes by provider (validated light on #fff, dark on #12161f). */
+  --p-anthropic: #d4703f;
+  --p-openai: #10a37f;
+  --p-google: #4b7bec;
   --sans:
     Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono:
@@ -57,6 +61,9 @@
   --c7: #9085e9;
   --c8: #e66767;
   --c-other: #64748b;
+  --p-anthropic: #cc6b3d;
+  --p-openai: #1aae88;
+  --p-google: #5b8af0;
 }
 
 * {
@@ -226,6 +233,31 @@ main {
 }
 .board-meta a:hover {
   text-decoration: underline;
+}
+.providers {
+  display: flex;
+  gap: 14px;
+}
+.providers i {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 2px;
+  background: var(--p);
+}
+.prov-anthropic {
+  --p: var(--p-anthropic);
+}
+.prov-openai {
+  --p: var(--p-openai);
+}
+.prov-google {
+  --p: var(--p-google);
+}
+tr[class^="prov-"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--p, transparent);
 }
 .board-notes {
   margin: 14px 4px 0;
@@ -1071,6 +1103,16 @@ tr.base td.num {
   height: 8px;
   border-radius: 50%;
   flex: none;
+}
+/* A thinking level's series: its model's color, dashed. */
+.dash {
+  display: inline-block;
+  width: 14px;
+  border-top: 2px dashed;
+  flex: none;
+}
+.lg.off .dash {
+  color: var(--faint) !important;
 }
 .plot {
   position: relative;
