@@ -203,9 +203,9 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         for label in re.findall(r'<span class="part[^"]*"[^>]*><b>(.*?)</b></span>', index)
     ] == [
         ["Text", "40%"],
-        ["Code", "and", "logs", "30%"],
-        ["Audio", "and", "video", "20%"],
-        ["Model", "weights", "10%"],
+        ["Code/logs", "30%"],
+        ["Audio/Video", "20%"],
+        ["Weights", "10%"],
     ]
     assert index.count('class="part') == 4 and '<div class="tile" data-bucket="model-weights">' in index
     assert '.tile:not([data-bucket="text"])' in index
