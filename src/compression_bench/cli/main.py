@@ -84,6 +84,10 @@ def run(
     block_idle_waits: bool = typer.Option(False, help="Reject long sleeps and wait loops"),
     model_kwargs: str = typer.Option("{}", help='JSON passed to litellm, e.g. \'{"reasoning_effort": "high"}\''),
     container_cpus: float = typer.Option(0, help="CPUs per agent container; 0 for no limit"),
+    resume: Path | None = typer.Option(
+        None, help="Crashed run's OUTPUT/<corpus> directory to continue: its transcript, snapshots and time used"
+    ),
+    workspace: Path | None = typer.Option(None, help="Directory to copy into /workspace first, e.g. the crashed run's"),
     image: str = ImageOpt,
     executable: str = ExecutableOpt,
 ) -> None:
@@ -102,6 +106,8 @@ def run(
         executable=executable,
         model_kwargs=json.loads(model_kwargs),
         container_cpus=container_cpus,
+        resume=resume,
+        workspace=workspace,
     )
     console.print(run_agent(config, output / corpus))
 

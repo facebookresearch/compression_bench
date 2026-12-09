@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -111,6 +112,10 @@ class RunConfig:
     max_observation_length: int = 12_000
     executable: str = "docker"
     model_kwargs: dict | None = None
+    # A crashed run's directory to continue from (transcript, model calls, snapshots, acting time used), and files to
+    # copy into /workspace first, such as that run's workspace.
+    resume: Path | None = None
+    workspace: Path | None = None
 
 
 class CompressionBenchAgentConfig(AgentConfig):
@@ -128,6 +133,13 @@ class CompressionBenchAgent(DefaultAgent):
         self.start = time.monotonic()
         # (acting seconds elapsed, tokens) per model call, for the token-cost axis of the TTC curve.
         self.calls: list[tuple[float, int]] = []
+        self.history: list[dict] = []
+
+    def add_messages(self, *messages: dict) -> list[dict]:
+        # A resumed run starts from its saved transcript instead of the system and task messages.
+        if self.history:
+            messages, self.history = tuple(self.history), []
+        return super().add_messages(*messages)
 
     def remaining(self) -> float:
         return self.config.act_time_budget_sec - (time.monotonic() - self.start)
@@ -291,6 +303,17 @@ def run(config: RunConfig, out: Path) -> dict:
         context_window_tokens=config.context_window_tokens,
     )
     agent.extra_template_vars["max_observation_length"] = config.max_observation_length
+    if config.workspace:
+        cp = [config.executable, "cp", f"{config.workspace}/.", f"{env.container_id}:/workspace"]
+        subprocess.run(cp, check=True, capture_output=True)
+    if config.resume:
+        # Continue where the crashed run stopped: re-send its last request, with the clock at its last model call.
+        agent.history = json.loads((config.resume / f"{corpus.name}.traj.json").read_text())["messages"]
+        while agent.history[-1].get("role") == "exit":
+            agent.history.pop()
+        agent.calls = [tuple(c) for c in json.loads((config.resume / "usage.json").read_text())["calls"]]
+        agent.start = time.monotonic() - agent.calls[-1][0]
+        shutil.copytree(config.resume / "snapshots", out / "snapshots", dirs_exist_ok=True)
     (out / "run.json").write_text(
         json.dumps(
             {
@@ -305,7 +328,8 @@ def run(config: RunConfig, out: Path) -> dict:
                 "block_idle_waits": config.block_idle_waits,
                 "model_kwargs": config.model_kwargs or {},
                 "container_cpus": config.container_cpus,
-            },
+            }
+            | ({"resumed_at_sec": round(agent.calls[-1][0])} if config.resume else {}),
             indent=2,
         )
     )

@@ -88,6 +88,39 @@ def test_reply_without_a_tool_call_keeps_the_run_going(model_name: str) -> None:
     assert agent.cost == pytest.approx(0.25 + 2.0)
 
 
+def test_resumed_agent_continues_the_saved_transcript_and_clock() -> None:
+    from minisweagent.environments.local import LocalEnvironment
+    from minisweagent.models.test_models import DeterministicModel, make_output
+
+    from compression_bench.agent import CompressionBenchAgent
+
+    history = [
+        {"role": "system", "content": "system"},
+        {"role": "user", "content": "task"},
+        make_output("", [{"command": "echo before"}]),
+        {"role": "user", "content": "<output>before</output>"},
+    ]
+    agent = CompressionBenchAgent(
+        DeterministicModel(
+            outputs=[make_output("", [{"command": c}]) for c in ["echo after", "/sleep 1.5", "echo late"]]
+        ),
+        LocalEnvironment(),
+        system_template="new system",
+        instance_template="new task",
+        act_time_budget_sec=3600.0,
+        block_idle_waits=False,
+        command_timeout_sec=60,
+        context_window_tokens=200_000,
+    )
+    agent.history, agent.calls = list(history), [(3598.0, 10)]
+    agent.start = time.monotonic() - 3599.0
+    assert agent.run()["exit_status"] == "TimeBudget"
+    assert agent.messages[:4] == history
+    assert "after" in agent.messages[5]["content"]
+    assert agent.calls[0] == (3598.0, 10) and all(t > 3599.0 for t, _ in agent.calls[1:])
+    assert agent.history == []
+
+
 def test_snapshotter_copies_each_new_submission_once(tmp_path) -> None:
     src = tmp_path / "submission.wasm"
     env = SimpleNamespace(config=SimpleNamespace(executable=str(tmp_path / "fake")), container_id="c")
