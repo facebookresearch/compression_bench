@@ -321,6 +321,40 @@ td .tip,
   text-underline-offset: 4px;
   cursor: help;
 }
+.info-trigger {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: underline dotted var(--faint);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.info-popover {
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgb(15 23 42 / 0.24);
+  font: 14px/1.5 var(--sans);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.info-popover b {
+  font-size: 15px;
+}
+.info-popover p {
+  margin: 6px 0 0;
+}
+.info-popover::backdrop {
+  background: rgb(15 23 42 / 0.08);
+}
 .num {
   text-align: right;
 }

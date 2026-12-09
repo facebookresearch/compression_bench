@@ -135,7 +135,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     )
     # The landing page is the table, the files, the overall curve, About and FAQ; each model row links to its page.
     index = (out / "index.html").read_text()
-    assert [h.strip() for h in re.findall(r"<th(?: [^>]*)?>(?:<span[^>]*>)?([^<]+)", index)] == [
+    assert [h.strip() for h in re.findall(r"<th(?: [^>]*)?>(?:\s*<(?:span|button)[^>]*>)?([^<]+)", index)] == [
         "Model",
         "Compression ratio",
         "Tokens",
@@ -150,8 +150,10 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert ".main-table {\n  width: fit-content;\n  max-width: 100%;\n  margin: 0 auto;" in style
     assert ".main-table table {\n  width: max-content;" in style
     assert '<div class="board-notes">' not in index
-    assert 'title="The score is the file\'s size divided by the program\'s size' in index
-    assert '<span class="tip" title="General-purpose compressor, run on every file for comparison: XZ Utils' in index
+    assert '<button type="button" class="info-trigger" popovertarget="ratio-help">Compression ratio</button>' in index
+    assert '<div class="info-popover" id="ratio-help" popover>' in index
+    assert '<button type="button" class="info-trigger" popovertarget="xz-help">XZ Utils</button>' in index
+    assert '<div class="info-popover" id="xz-help" popover>' in index
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
     # Rows carry their provider as a stripe; the provider key stays out of the compact table header.
     assert '<tr class="prov-anthropic" data-href="models/claude-b.html">' in index
@@ -164,7 +166,6 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert [(s["model"], s["curve"]) for s in overall["series"]] == [
         ("claude-b", [[1.0, 1.0, 0.0], [2.0, 3.0, 5.6564], [12.0, 24.0, 6.691]])
     ]
-    assert "General-purpose compressor, run on every file" in index
     assert '<meta property="og:image" content="https://facebookresearch.github.io/compression_bench/og.png">' in index
     assert (
         re.search(r'href="style\.css\?v=\w+"', index) and 'href="corpora.html"' in index and "curves.html" not in index
@@ -241,7 +242,7 @@ def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path
     build(tmp_path / "results", tmp_path / "site")
     index = (tmp_path / "site/index.html").read_text()
     tbody = re.search(r"<tbody>.*</tbody>", index, re.DOTALL)[0]
-    assert "General-purpose compressor, run on every file" in tbody and ">cmix v21<" not in tbody
+    assert 'popovertarget="xz-help">XZ Utils</button>' in tbody and "<td>cmix v21" not in tbody
     assert '<a class="model" href="models/claude-5-5-opus.html">Claude Opus 5.5 (default)</a>' in index
     model = (tmp_path / "site/models/claude-5-5-opus.html").read_text()
     assert "<h1>Claude Opus 5.5</h1>" in model and "<code>claude-5-5-opus</code>" in model

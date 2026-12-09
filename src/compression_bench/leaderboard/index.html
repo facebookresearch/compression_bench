@@ -28,7 +28,16 @@
       <thead>
         <tr>
           <th>Model</th>
-          <th class="num"><span class="tip" title="The score is the file's size divided by the program's size, averaged over all {{ n }} corpora (harmonic mean). There is no fixed maximum: the best possible program for a file is the shortest one that prints it, and no one can compute how short that is.">Compression ratio</span><small>score · higher is better</small></th>
+          <th class="num">
+            <button type="button" class="info-trigger" popovertarget="ratio-help">Compression ratio</button>
+            <small>score · higher is better</small>
+            <div class="info-popover" id="ratio-help" popover>
+              <b>Compression ratio</b>
+              <p>The score is the file's size divided by the program's size, averaged over all {{ n }} corpora
+              (harmonic mean). There is no fixed maximum: the best possible program for a file is the shortest one
+              that prints it, and no one can compute how short that is.</p>
+            </div>
+          </th>
           <th class="num tokens">Tokens<small>lower is better</small></th>
         </tr>
       </thead>
@@ -36,7 +45,15 @@
       {% for r in data.overall %}
         {% if r.base %}
         <tr class="base">
-          <td>{% if r.name == "XZ Utils" %}<span class="tip" title="General-purpose compressor, run on every file for comparison: XZ Utils 5.2.5, run as xz -9e. Corpus pages add the other baselines measured there: {% for name in data.corpora | map(attribute='baselines') | sum(start=[]) | map(attribute='name') | reject('eq', 'XZ Utils') | unique %}{{ name }}{{ '.' if loop.last else ', ' }}{% endfor %}">{{ r.name }}</span>{% else %}{{ r.name }}<small class="sub">{{ r.note }}</small>{% endif %}</td>
+          <td>{% if r.name == "XZ Utils" %}
+            <button type="button" class="info-trigger" popovertarget="xz-help">{{ r.name }}</button>
+            <div class="info-popover" id="xz-help" popover>
+              <b>XZ Utils</b>
+              <p>XZ Utils 5.2.5, run as <code>xz -9e</code>, is a general-purpose compressor run on every file for
+              comparison. Corpus pages add the other baselines measured there:
+              {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "XZ Utils") | unique %}{{ name }}{{ "." if loop.last else ", " }}{% endfor %}</p>
+            </div>
+          {% else %}{{ r.name }}<small class="sub">{{ r.note }}</small>{% endif %}</td>
           <td class="num score">{{ r.score | x }}</td>
           <td class="tokens"></td>
         </tr>
