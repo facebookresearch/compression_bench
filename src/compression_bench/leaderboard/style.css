@@ -217,67 +217,11 @@ main {
   max-width: 900px;
   margin: 0 auto;
 }
-.board-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 14px;
+.board-caption {
+  margin: 8px 4px 0;
+  text-align: center;
+  font-size: 13px;
   color: var(--muted);
-  margin: 0 4px 12px;
-}
-.board-meta a {
-  color: var(--accent);
-  text-decoration: none;
-}
-.board-meta a:hover {
-  text-decoration: underline;
-}
-.board-meta .switch {
-  margin-left: auto;
-}
-/* The agent and token columns stay folded until "Detailed" is on. */
-.board:not(:has(#detailed:checked)) :is(.agent, .tokens) {
-  display: none;
-}
-.board:not(:has(#detailed:checked)) .board-summary {
-  display: none;
-}
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
-}
-.switch input {
-  appearance: none;
-  position: relative;
-  flex: none;
-  width: 28px;
-  height: 16px;
-  margin: 0;
-  border-radius: 8px;
-  background: var(--faint);
-  cursor: pointer;
-}
-.switch input::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
-}
-.switch input:checked {
-  background: var(--accent);
-}
-.switch input:checked::before {
-  left: 14px;
 }
 .prov-anthropic {
   --p: var(--p-anthropic);
@@ -407,9 +351,6 @@ tr[data-href]:hover td {
 }
 .model:hover {
   text-decoration: underline;
-}
-td.agent {
-  font-size: 14px;
 }
 /* The name and the score carry a row; its other columns step back. Text only, so row backgrounds stay even. */
 :is(.lb, .runs) tr:not(.base) td:not(:first-child, .score) {
@@ -1321,9 +1262,6 @@ tr.base td.num {
     padding: 0 12px;
     height: 54px;
   }
-  .agent {
-    display: none;
-  }
   .flow ol {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -1350,8 +1288,7 @@ tr.base td.num {
   .top-in {
     justify-content: flex-end;
   }
-  .tokens,
-  .switch {
+  .tokens {
     display: none;
   }
 }
