@@ -976,7 +976,7 @@ tr.base td.num {
   line-height: 1.45;
   color: var(--faint);
 }
-/* What the benchmark is made of: one tall segmented bar, blocks in gallery order, each share at its leading edge. */
+/* What the benchmark is made of: one segmented bar, with labels that expand when their block is too narrow. */
 .lead-note {
   margin: 0 0 10px;
   font-size: 13px;
@@ -986,18 +986,28 @@ tr.base td.num {
   display: flex;
   gap: 2px;
   height: 28px;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
 }
 .part {
-  container-type: inline-size;
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
   padding: 0 7px;
+  overflow: hidden;
   border-radius: 4px;
   color: #fff;
   font: 600 12px var(--mono);
+  white-space: nowrap;
   transition: opacity 0.15s ease;
+}
+.part b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.part b span {
+  opacity: 0.75;
 }
 .part.dark {
   color: #0b0b0b;
@@ -1006,30 +1016,28 @@ tr.base td.num {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
-@container (max-width: 26px) {
-  .part b {
-    display: none;
-  }
+.part:is(:hover, :focus-visible) {
+  overflow: visible;
+  z-index: 1;
+}
+.part:is(:hover, :focus-visible) b {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 100%;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: inherit;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.18);
+}
+.part:last-child:is(:hover, :focus-visible) b {
+  right: 0;
+  left: auto;
 }
 .mix:has(.part:is(:hover, :focus-visible)) .part:not(:hover, :focus-visible) {
   opacity: 0.4;
-}
-.mix-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-  color: var(--muted);
-}
-.mix-legend i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 50%;
 }
 .tile {
   transition: opacity 0.15s ease;

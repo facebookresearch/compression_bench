@@ -195,7 +195,16 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         ("Audio and video", "audio-and-video", 2, 0.2),
         ("Model weights", "model-weights", 1, 0.1),
     ]
-    assert "the benchmark is\n    40% text, 30% code and logs, 20% audio and video and 10% model weights." in index
+    assert "Every file has equal weight" not in index and 'class="mix-legend"' not in index
+    assert [
+        re.sub("<[^>]+>", " ", label).split()
+        for label in re.findall(r'<span class="part[^"]*"[^>]*><b>(.*?)</b></span>', index)
+    ] == [
+        ["Text", "40%"],
+        ["Code", "and", "logs", "30%"],
+        ["Audio", "and", "video", "20%"],
+        ["Model", "weights", "10%"],
+    ]
     assert index.count('class="part') == 4 and '<div class="tile" data-bucket="model-weights">' in index
     assert '.tile:not([data-bucket="text"])' in index
     assert index.index('<table class="lb">') < index.index('<div class="gallery">') < index.index("<h2>About</h2>")

@@ -88,14 +88,11 @@
   </div>
   <div class="files">
     <p class="more"><b>The {{ data.corpora | length }} files</b><a href="corpora.html">All corpora →</a></p>
-    <p class="lead-note">Every file has equal weight in the score, so the benchmark is
-    {% for b in data.buckets %}{{ "%.0f" | format(100 * b.share) }}% {{ b.name | lower }}{{ "." if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %}</p>
     <div class="mix" role="group" aria-label="The files by kind">
     {% for b in data.buckets %}
-      <span class="part{% if loop.index == 4 %} dark{% endif %}" data-bucket="{{ b.key }}" tabindex="0" style="flex: {{ b.files | length }}; background: var(--c{{ loop.index }})" title="{{ b.name }}: {{ b.files | join(', ') }}" aria-label="{{ b.name }}, {{ '%.0f' | format(100 * b.share) }}%: {{ b.files | join(', ') }}"><b>{{ "%.0f" | format(100 * b.share) }}%</b></span>
+      <span class="part{% if loop.index == 4 %} dark{% endif %}" data-bucket="{{ b.key }}" tabindex="0" style="flex: {{ b.files | length }}; background: var(--c{{ loop.index }})" title="{{ b.name }}: {{ b.files | join(', ') }}" aria-label="{{ b.name }}, {{ '%.0f' | format(100 * b.share) }}%: {{ b.files | join(', ') }}"><b>{{ b.name }} <span>{{ "%.0f" | format(100 * b.share) }}%</span></b></span>
     {% endfor %}
     </div>
-    <ul class="mix-legend">{% for b in data.buckets %}<li><i style="background: var(--c{{ loop.index }})"></i>{{ b.name }}</li>{% endfor %}</ul>
     <div class="gallery">
     {% for c in data.corpora %}
       <div class="tile" data-bucket="{{ c.bucket }}">{{ preview(c.preview, root) }}<a class="mono" href="corpora/{{ c.name }}.html">{{ c.name }}</a></div>
