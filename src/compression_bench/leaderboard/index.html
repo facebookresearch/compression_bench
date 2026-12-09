@@ -39,13 +39,12 @@
     });
   })();
   </script>
-  <div class="table-card">
+  <div class="table-card main-table">
     <table class="lb">
       <thead>
         <tr>
           <th>Model</th>
           <th class="agent">Agent</th>
-          <th class="thinking">Thinking</th>
           <th class="num"><span class="tip" title="Harmonic mean over the {{ n }} corpora of corpus bytes / program bytes">Compression ratio</span><small>score · higher is better</small></th>
           <th class="num tokens">Tokens<small>lower is better</small></th>
         </tr>
@@ -56,16 +55,14 @@
         <tr class="base">
           <td>{{ r.name }}<small class="sub">{{ r.note }}</small></td>
           <td class="agent"></td>
-          <td class="thinking"></td>
           <td class="num score">{{ r.score | x }}</td>
           <td class="tokens"></td>
         </tr>
         {% else %}
         {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
         <tr class="prov-{{ r.provider | lower }}" data-href="{{ href }}">
-          <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
+          <td><a class="model" href="{{ href }}">{{ r.name }}{% if not r.dash %} ({{ r.thinking }}){% endif %}</a></td>
           <td class="agent mono">{{ r.agent }}</td>
-          <td class="thinking mono">{{ r.thinking }}</td>
           <td class="num score">{% if r.score %}{{ r.score | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
           <td class="num tokens">{{ r.tokens | si }}</td>
         </tr>

@@ -350,10 +350,19 @@ tr[class^="prov-"] td:first-child {
 .table-card.scroll {
   overflow-x: auto;
 }
+.main-table {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow-x: auto;
+}
 table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
+}
+.main-table table {
+  width: max-content;
 }
 th,
 td {
@@ -413,8 +422,7 @@ tr[data-href]:hover td {
 .model:hover {
   text-decoration: underline;
 }
-td.agent,
-td.thinking {
+td.agent {
   font-size: 14px;
 }
 /* The name and the score carry a row; its other columns step back. Text only, so row backgrounds stay even. */
@@ -1327,8 +1335,7 @@ tr.base td.num {
     padding: 0 12px;
     height: 54px;
   }
-  .agent,
-  .thinking {
+  .agent {
     display: none;
   }
   .flow ol {
