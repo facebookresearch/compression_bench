@@ -23,11 +23,8 @@
 
 <section class="board">
   <div class="board-meta">
-    <span>{{ n }} corpora · {{ budget }} acting budget · Updated {{ data.generated }}</span>
-    <span class="board-tools">
-      <span class="providers">{% for p in data.overall | rejectattr("base") | map(attribute="provider") | select | unique | sort %}<span class="prov-{{ p | lower }}"><i></i>{{ p }}</span>{% endfor %}</span>
-      <label class="switch"><input type="checkbox" id="detailed">Detailed</label>
-    </span>
+    <span class="board-summary">{{ n }} corpora · {{ budget }} acting budget · Updated {{ data.generated }}</span>
+    <label class="switch"><input type="checkbox" id="detailed">Detailed</label>
   </div>
   <script>
   // "Detailed" (the agent and token columns) carries over between visits. Sandboxed previews have no storage.

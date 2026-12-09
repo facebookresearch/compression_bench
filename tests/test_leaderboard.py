@@ -145,15 +145,17 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     # Agent and Tokens fold away until the "Detailed" switch above the compact, centered table is on. Thinking stays
     # with the model name rather than taking another column.
     assert '<label class="switch"><input type="checkbox" id="detailed">Detailed</label>' in index
+    assert '<span class="board-summary">2 corpora · 12h acting budget · Updated ' in index
     assert '<div class="table-card main-table">' in index
     assert '>claude-b (default)</a>' in index and '>claude-b (max)</a>' in index and '>gpt-a (medium)</a>' in index
     style = (out / "style.css").read_text()
+    assert ".board:not(:has(#detailed:checked)) .board-summary" in style
     assert ".main-table {\n  width: fit-content;\n  max-width: 100%;\n  margin: 0 auto;" in style
     assert ".main-table table {\n  width: max-content;" in style
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
-    # Rows carry their provider, shown as a stripe with a key above the table.
+    # Rows carry their provider as a stripe; the provider key stays out of the compact table header.
     assert '<tr class="prov-anthropic" data-href="models/claude-b.html">' in index
-    assert '<span class="prov-anthropic"><i></i>Anthropic</span><span class="prov-openai"><i></i>OpenAI</span>' in index
+    assert '<span class="providers">' not in index
     assert index.count("<details>") == 7 and "<h2>About</h2>" in index and re.search(r'src="charts\.js\?v=\w+"', index)
     # The overall curve: only claude-b has a run on every corpus. Its score is the harmonic mean of the best scores so
     # far, 0 until both corpora have one (plotly_min_js at 1 h, cedict at 2 h), with tokens summed over the corpora.
