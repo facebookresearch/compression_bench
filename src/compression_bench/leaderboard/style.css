@@ -235,21 +235,6 @@ main {
 tr[class^="prov-"] td:first-child {
   box-shadow: inset 3px 0 0 var(--p, transparent);
 }
-.board-notes {
-  margin: 14px 4px 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-.board-notes p {
-  margin: 0 0 6px;
-}
-.board-notes .nw {
-  white-space: nowrap;
-}
-.board-notes b {
-  color: var(--text);
-  font-weight: 600;
-}
 .files,
 .ttc-overall {
   margin-top: 36px;

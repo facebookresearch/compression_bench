@@ -149,6 +149,9 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     style = (out / "style.css").read_text()
     assert ".main-table {\n  width: fit-content;\n  max-width: 100%;\n  margin: 0 auto;" in style
     assert ".main-table table {\n  width: max-content;" in style
+    assert '<div class="board-notes">' not in index
+    assert 'title="The score is the file\'s size divided by the program\'s size' in index
+    assert '<span class="tip" title="General-purpose compressor, run on every file for comparison: XZ Utils' in index
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
     # Rows carry their provider as a stripe; the provider key stays out of the compact table header.
     assert '<tr class="prov-anthropic" data-href="models/claude-b.html">' in index
@@ -238,7 +241,7 @@ def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path
     build(tmp_path / "results", tmp_path / "site")
     index = (tmp_path / "site/index.html").read_text()
     tbody = re.search(r"<tbody>.*</tbody>", index, re.DOTALL)[0]
-    assert "General-purpose compressor, run on every file" in tbody and "cmix" not in tbody
+    assert "General-purpose compressor, run on every file" in tbody and ">cmix v21<" not in tbody
     assert '<a class="model" href="models/claude-5-5-opus.html">Claude Opus 5.5 (default)</a>' in index
     model = (tmp_path / "site/models/claude-5-5-opus.html").read_text()
     assert "<h1>Claude Opus 5.5</h1>" in model and "<code>claude-5-5-opus</code>" in model
