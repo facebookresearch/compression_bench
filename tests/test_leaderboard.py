@@ -145,10 +145,12 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert index.index('<div class="files">') < index.index('<div class="ttc-overall">') < index.index("<h2>About</h2>")
     # Agent and Tokens fold away until the "Detailed" switch above the table is on.
     assert '<label class="switch"><input type="checkbox" id="detailed">Detailed</label>' in index
+    assert '<span class="board-summary">2 corpora · 12h acting budget · Updated ' in index
+    assert ".board:not(:has(#detailed:checked)) .board-summary" in (out / "style.css").read_text()
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
-    # Rows carry their provider, shown as a stripe with a key above the table.
+    # Rows carry their provider as a stripe; the provider key stays out of the compact table header.
     assert '<tr class="prov-anthropic" data-href="models/claude-b.html">' in index
-    assert '<span class="prov-anthropic"><i></i>Anthropic</span><span class="prov-openai"><i></i>OpenAI</span>' in index
+    assert '<span class="providers">' not in index
     assert index.count("<details>") == 7 and "<h2>About</h2>" in index and re.search(r'src="charts\.js\?v=\w+"', index)
     # The overall curve: only claude-b has a run on every corpus. Its score is the harmonic mean of the best scores so
     # far, 0 until both corpora have one (plotly_min_js at 1 h, cedict at 2 h), with tokens summed over the corpora.

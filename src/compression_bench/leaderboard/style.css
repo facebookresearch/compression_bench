@@ -234,19 +234,14 @@ main {
 .board-meta a:hover {
   text-decoration: underline;
 }
-.board-tools {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  flex-wrap: wrap;
+.board-meta .switch {
   margin-left: auto;
-}
-.providers {
-  display: flex;
-  gap: 14px;
 }
 /* The agent and token columns stay folded until "Detailed" is on. */
 .board:not(:has(#detailed:checked)) :is(.agent, .tokens) {
+  display: none;
+}
+.board:not(:has(#detailed:checked)) .board-summary {
   display: none;
 }
 .switch {
@@ -283,15 +278,6 @@ main {
 }
 .switch input:checked::before {
   left: 14px;
-}
-.providers i {
-  display: inline-block;
-  width: 3px;
-  height: 12px;
-  margin-right: 6px;
-  vertical-align: -1px;
-  border-radius: 2px;
-  background: var(--p);
 }
 .prov-anthropic {
   --p: var(--p-anthropic);
