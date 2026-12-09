@@ -144,7 +144,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert index.index('<div class="files">') < index.index('<div class="ttc-overall">') < index.index("<h2>About</h2>")
     # Agent and Tokens fold away until the "Detailed" switch above the compact, centered table is on. Thinking stays
     # with the model name rather than taking another column.
-    assert '<label class="switch"><input type="checkbox" id="detailed">Detailed</label>' in index
+    assert '<label class="switch"><input type="checkbox" id="detailed" checked>Detailed</label>' in index
     assert '<span class="board-summary">2 corpora · 12h acting budget · Updated ' in index
     assert '<div class="table-card main-table">' in index
     assert '>claude-b (default)</a>' in index and '>claude-b (max)</a>' in index and '>gpt-a (medium)</a>' in index

@@ -24,13 +24,16 @@
 <section class="board">
   <div class="board-meta">
     <span class="board-summary">{{ n }} corpora · {{ budget }} acting budget · Updated {{ data.generated }}</span>
-    <label class="switch"><input type="checkbox" id="detailed">Detailed</label>
+    <label class="switch"><input type="checkbox" id="detailed" checked>Detailed</label>
   </div>
   <script>
   // "Detailed" (the agent and token columns) carries over between visits. Sandboxed previews have no storage.
   (() => {
     const box = document.getElementById("detailed");
-    try { box.checked = localStorage.getItem("detailed") === "1"; } catch (e) {}
+    try {
+      const saved = localStorage.getItem("detailed");
+      if (saved !== null) box.checked = saved === "1";
+    } catch (e) {}
     box.addEventListener("change", () => {
       try { localStorage.setItem("detailed", box.checked ? "1" : ""); } catch (e) {}
     });
