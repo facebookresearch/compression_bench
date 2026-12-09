@@ -138,13 +138,20 @@ def aggregate(curves: list[list[list]]) -> list[list[float | None]]:
     return [p for k, p in enumerate(full) if k in (0, len(full) - 1) or p[2] != full[k - 1][2]]
 
 
+# The site names a baseline run as a command line by its tool, and shows the command beside it.
+TOOLS = {"xz -9e": "XZ Utils", "flac -8 -e -p": "FLAC", "OpenZL -l 9": "OpenZL"}
+
+
 def baselines(corpus: Corpus) -> list[dict]:
     """xz on every corpus, then the corpus's own reference codec and cmix where measured. All are raw streams with no
     decoder except the Hutter Prize record."""
     sizes = [("xz -9e", corpus.xz_bytes)]
     sizes += [(corpus.reference_name, corpus.reference_bytes)] if corpus.reference_name != "xz -9e" else []
     sizes += [("cmix v21", corpus.cmix_bytes)] if corpus.cmix_bytes else []
-    return [{"name": n, "bytes": b, "score": corpus.size_bytes / b} for n, b in sizes]
+    return [
+        {"name": TOOLS.get(n, n), "command": n if n in TOOLS else None, "bytes": b, "score": corpus.size_bytes / b}
+        for n, b in sizes
+    ]
 
 
 def ranked(rows: list[dict]) -> list[dict]:
@@ -211,6 +218,7 @@ def site_data(results: Path) -> dict:
                 "rank": None,
                 "model": b["name"],
                 "name": b["name"],
+                "note": b["command"],
                 "score": b["score"],
                 "module_bytes": b["bytes"],
                 "bpc": 8 * b["bytes"] / corpus.size_bytes,
@@ -255,7 +263,7 @@ def site_data(results: Path) -> dict:
     ]
     # xz is the one baseline measured on every corpus; cmix joins it once it is measured on every corpus here too.
     notes = {
-        "xz -9e": "General-purpose compressor (XZ Utils 5.2.5), run on every file",
+        "XZ Utils": "General-purpose compressor, run on every file",
         "cmix v21": "State-of-the-art research compressor",
     }
     for name, note in notes.items():

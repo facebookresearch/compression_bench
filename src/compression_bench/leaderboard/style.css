@@ -369,8 +369,11 @@ tr[data-href]:hover td {
 }
 td.agent,
 td.thinking {
-  color: var(--muted);
   font-size: 14px;
+}
+/* The name and the score carry a row; its other columns step back. Text only, so row backgrounds stay even. */
+:is(.lb, .runs) tr:not(.base) td:not(:first-child, .score) {
+  color: color-mix(in srgb, var(--text) 75%, transparent);
 }
 .score {
   font: 700 15px var(--mono);
@@ -420,9 +423,6 @@ tr.base td.num {
 }
 .runs td.num:not(.score) {
   font-size: 13px;
-}
-.runs .at {
-  color: var(--muted);
 }
 
 /* Reading column: About, FAQ */

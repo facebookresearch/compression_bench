@@ -33,7 +33,7 @@
           <th>Model</th>
           <th class="agent">Agent</th>
           <th class="thinking">Thinking</th>
-          <th class="num"><span class="tip" title="Harmonic mean over the {{ n }} corpora of corpus bytes / program bytes">Score</span><small>higher is better</small></th>
+          <th class="num"><span class="tip" title="Harmonic mean over the {{ n }} corpora of corpus bytes / program bytes">Compression ratio</span><small>score · higher is better</small></th>
           <th class="num tokens">Tokens<small>lower is better</small></th>
         </tr>
       </thead>
@@ -62,28 +62,17 @@
     </table>
   </div>
   <div class="board-notes">
-    <p><b>Score</b> is the compression ratio, the file's size divided by the program's size, averaged over all {{ n }}
+    <p><b>Compression ratio</b>, the score, is the file's size divided by the program's size, averaged over all {{ n }}
     corpora (harmonic mean). There is no fixed maximum: the best possible program for a file is the shortest one that
     prints it, and no one can compute how short that is.</p>
-    <p><b>xz -9e</b> (XZ Utils 5.2.5) is a general-purpose compressor, run on every file for comparison. Corpus pages add the other
-    baselines measured there:
-    {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "xz -9e") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
+    <p><b>XZ Utils</b> (5.2.5, run as <code>xz -9e</code>) is a general-purpose compressor, run on every file for
+    comparison. Corpus pages add the other baselines measured there:
+    {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "XZ Utils") | unique %}<span class="nw">{{ name }}</span>{{ "." if loop.last else ", " }}{% endfor %}</p>
     <p><b>Thinking</b> is the reasoning effort a model ran with. A run that asks for none gets its API's default:
     the GPT models report theirs as medium; Claude and Gemini don't report theirs. A model run at a set effort is its
     own entry, named with the effort; its curves keep the model's color, dashed.</p>
     <p>Click a model for its results on each corpus.</p>
   </div>
-  {% if chart.series %}
-  <div class="ttc-overall">
-    <p class="more"><b>Test-time compute</b></p>
-    <p class="lead-note">Each model's overall score from its best submissions so far, against acting time. All {{ n }}
-    corpora run at once, so 4 h is 4 h on every file; a curve starts once the model has a valid submission on all of
-    them.</p>
-    <div class="chart-card" id="ttc"></div>
-    <noscript><p class="muted">The curve needs JavaScript.</p></noscript>
-  </div>
-  <script id="chart-data" type="application/json">{{ chart | tojson }}</script>
-  {% endif %}
   <div class="files">
     <p class="more"><b>The {{ data.corpora | length }} files</b><a href="corpora.html">All corpora →</a></p>
     <p class="lead-note">Every file has equal weight in the score, so the benchmark is
@@ -100,6 +89,17 @@
     {% endfor %}
     </div>
   </div>
+  {% if chart.series %}
+  <div class="ttc-overall">
+    <p class="more"><b>Test-time compute</b></p>
+    <p class="lead-note">Each model's overall score from its best submissions so far, against acting time. All {{ n }}
+    corpora run at once, so 4 h is 4 h on every file; a curve starts once the model has a valid submission on all of
+    them.</p>
+    <div class="chart-card" id="ttc"></div>
+    <noscript><p class="muted">The curve needs JavaScript.</p></noscript>
+  </div>
+  <script id="chart-data" type="application/json">{{ chart | tojson }}</script>
+  {% endif %}
 </section>
 
 <section class="reading">
@@ -198,10 +198,10 @@ uv run compression-bench export runs/mine</code></pre>
     score is the harmonic mean over all {{ n }} corpora, one over the mean of module bytes / corpus bytes: the ratio on
     an equal slice of every corpus. A model is ranked once it has a run on every one. Each model
     and corpus counts one run: the longest budget, then the best final score.</p>
-    <p>The leaderboard compares every model with <code>xz -9e</code> (XZ Utils 5.2.5), a general-purpose compressor, on
+    <p>The leaderboard compares every model with XZ Utils 5.2.5 (<code>xz -9e</code>), a general-purpose compressor, on
     every corpus. Corpus pages add a strong standard codec where the modality has one (lossless WebP from libwebp 1.5.0
-    for <code>tears_of_steel</code>, <code>flac -8 -e -p</code> from flac 1.4.3 for <code>eroica</code> and OpenZL
-    0.3.0 for <code>qwen_weights</code>), the Hutter Prize record for <code>enwik9</code>, and <code>cmix v21</code> where it has
+    for <code>tears_of_steel</code>, FLAC 1.4.3 (<code>flac -8 -e -p</code>) for <code>eroica</code> and OpenZL
+    0.3.0 (<code>-l 9</code>) for <code>qwen_weights</code>), the Hutter Prize record for <code>enwik9</code>, and <code>cmix v21</code> where it has
     been measured. Apart from the Hutter Prize record these are raw streams with no decoder, which flatters them
     slightly.</p>
     <p>There is no fixed maximum. The best possible score on a corpus is its size divided by the size of the

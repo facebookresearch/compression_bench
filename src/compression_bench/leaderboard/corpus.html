@@ -34,7 +34,7 @@
     <thead>
       <tr>
         <th>Model</th>
-        <th class="num">Score<small>higher is better</small></th>
+        <th class="num">Compression ratio<small>score · higher is better</small></th>
         <th class="num">Module size</th>
         <th class="num"><span class="tip" title="Bits of module per corpus byte">bpc</span></th>
         {% for h in data.hours %}<th class="num at"><span class="tip" title="Best score within the first {{ h }} h of acting time">@{{ h }}h</span></th>{% endfor %}
@@ -46,7 +46,7 @@
     {% for r in c.rows %}
       {% if r.base %}
       <tr class="base">
-        <td>{{ r.name }}</td>
+        <td>{{ r.name }}{% if r.note %}<small class="sub mono">{{ r.note }}</small>{% endif %}</td>
         <td class="num score">{{ r.score | x }}</td>
         <td class="num">{{ r.module_bytes | size }}</td>
         <td class="num">{{ "%.3f" | format(r.bpc) }}</td>
@@ -59,9 +59,9 @@
         <td class="num score">{{ r.score | x }}{% if not r.valid %} <span class="invalid">invalid</span>{% endif %}</td>
         <td class="num">{{ r.module_bytes | size if r.module_bytes else "–" }}</td>
         <td class="num">{{ "%.3f" | format(r.bpc) if r.bpc else "–" }}</td>
-        {% for v in r.at %}<td class="num at muted">{{ v | sig if v else "–" }}</td>{% endfor %}
-        <td class="num muted">{{ r.tokens | si if r.tokens else "–" }}</td>
-        {% if r.seconds is not none %}<td class="num muted" title="{{ "%.0f" | format(100 * r.instructions / r.instruction_limit) }}% of the fuel cap">{{ "%.0f" | format(r.seconds) }} s</td>{% else %}<td class="num muted">–</td>{% endif %}
+        {% for v in r.at %}<td class="num at">{{ v | sig if v else "–" }}</td>{% endfor %}
+        <td class="num">{{ r.tokens | si if r.tokens else "–" }}</td>
+        {% if r.seconds is not none %}<td class="num" title="{{ "%.0f" | format(100 * r.instructions / r.instruction_limit) }}% of the fuel cap">{{ "%.0f" | format(r.seconds) }} s</td>{% else %}<td class="num">–</td>{% endif %}
       </tr>
       {% endif %}
     {% endfor %}

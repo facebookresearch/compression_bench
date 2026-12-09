@@ -31,7 +31,7 @@
     {{ preview(c.preview, root, play=false) }}
     <h3 class="mono">{{ c.name }}</h3>
     <p>{{ c.description | prose }}</p>
-    <div class="facts"><span class="chip">{{ c.modality }}</span><span class="mono faint">{{ c.size_bytes | size }}</span><span class="faint">xz -9e {{ c.baselines[0].score | x }}</span></div>
+    <div class="facts"><span class="chip">{{ c.modality }}</span><span class="mono faint">{{ c.size_bytes | size }}</span><span class="faint">{{ c.baselines[0].name }} {{ c.baselines[0].score | x }}</span></div>
     <div class="best mono">{% for top in c.rows if top.rank == 1 %}Best score: <b>{{ top.score | x }}</b> <span class="faint">{{ top.name }}</span>{% else %}<span class="faint">No runs yet</span>{% endfor %}</div>
   </a>
 {% endfor %}

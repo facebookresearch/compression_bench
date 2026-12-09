@@ -222,7 +222,7 @@ function drawTTC(
     mini || W < 560,
   );
   el.innerHTML = `<div class="plot"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Best score so far on ${esc(c.name)} against ${xi ? "tokens" : "acting time"}">
-    ${axes(W, H, m, X, Y, xt, yt, xl, yl, mini ? "" : xi ? "Tokens" : "Acting time", mini ? "" : "Score (corpus / module)")}
+    ${axes(W, H, m, X, Y, xt, yt, xl, yl, mini ? "" : xi ? "Tokens" : "Acting time", mini ? "" : "Compression ratio (corpus / module)")}
     ${rules}
     ${series.map((s, i) => `<path class="series" data-model="${esc(s.model)}" d="${path(pts[i])}" style="stroke:${color(s.color)}${s.dash ? ";stroke-dasharray:6 4" : ""}"/>`).join("")}
     ${series

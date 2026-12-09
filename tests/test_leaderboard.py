@@ -80,7 +80,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert [(r["model"], r["rank"], r["score"] and round(r["score"], 3)) for r in data["overall"]] == [
         ("cmix v21", None, 7.346),
         ("claude-b", 1, 6.691),
-        ("xz -9e", None, 3.842),
+        ("XZ Utils", None, 3.842),
         ("claude-b-max", None, None),
         ("gpt-a", None, None),
     ]
@@ -108,7 +108,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         ("cmix v21", None, 7.033, None),
         ("claude-b", 1, 6.926, [0.0, 6.233, 6.233, 6.926]),
         ("gpt-a", 2, 3.809, [3.117, 3.117, 3.117, 3.809]),
-        ("xz -9e", None, 3.463, None),
+        ("XZ Utils", None, 3.463, None),
         ("claude-b-max", 3, 1.731, [0.0, 1.731, 1.731, 1.731]),
     ]
     run = cedict["rows"][1]
@@ -133,15 +133,16 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         + [f"previews/{f}" for f in ("eroica.webp", "eroica.mp3", "qwen_weights.webp", "tears_of_steel.webp")]
         + ["previews/tears_of_steel.mp4"]
     )
-    # The landing page is the table, the overall curve, the files, About and FAQ; each model row links to its page.
+    # The landing page is the table, the files, the overall curve, About and FAQ; each model row links to its page.
     index = (out / "index.html").read_text()
     assert [h.strip() for h in re.findall(r"<th(?: [^>]*)?>(?:<span[^>]*>)?([^<]+)", index)] == [
         "Model",
         "Agent",
         "Thinking",
-        "Score",
+        "Compression ratio",
         "Tokens",
     ]
+    assert index.index('<div class="files">') < index.index('<div class="ttc-overall">') < index.index("<h2>About</h2>")
     assert 'href="models/claude-b.html"' in index and 'href="models/gpt-a.html"' in index and "1/2 corpora" in index
     # Rows carry their provider, shown as a stripe with a key above the table.
     assert '<tr class="prov-anthropic" data-href="models/claude-b.html">' in index
@@ -150,11 +151,11 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     # The overall curve: only claude-b has a run on every corpus. Its score is the harmonic mean of the best scores so
     # far, 0 until both corpora have one (plotly_min_js at 1 h, cedict at 2 h), with tokens summed over the corpora.
     overall = _chart(index)
-    assert [[n, round(v, 3)] for n, v in overall["baselines"]] == [["cmix v21", 7.346], ["xz -9e", 3.842]]
+    assert [[n, round(v, 3)] for n, v in overall["baselines"]] == [["cmix v21", 7.346], ["XZ Utils", 3.842]]
     assert [(s["model"], s["curve"]) for s in overall["series"]] == [
         ("claude-b", [[1.0, 1.0, 0.0], [2.0, 3.0, 5.6564], [12.0, 24.0, 6.691]])
     ]
-    assert "General-purpose compressor (XZ Utils 5.2.5), run on every file" in index
+    assert "General-purpose compressor, run on every file" in index
     assert '<meta property="og:image" content="https://facebookresearch.github.io/compression_bench/og.png">' in index
     assert (
         re.search(r'href="style\.css\?v=\w+"', index) and 'href="corpora.html"' in index and "curves.html" not in index
@@ -167,11 +168,11 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert '<tr class="prov-anthropic" data-href="../models/claude-b.html">' in page
     chart = _chart(page)
     assert (chart["baselines"], [(s["model"], s["dash"]) for s in chart["series"]]) == (
-        [["xz -9e", cs], ["cmix v21", 9_667_667 / 1_374_700]],
+        [["XZ Utils", cs], ["cmix v21", 9_667_667 / 1_374_700]],
         [("claude-b", False), ("gpt-a", False), ("claude-b-max", True)],
     )
     # Scores show four significant figures, the baselines too.
-    assert "<dt>xz -9e</dt><dd>3.463× " in page and "<dt>cmix v21</dt><dd>7.033× " in page and ">6.926×<" in page
+    assert "<dt>XZ Utils</dt><dd>3.463× " in page and "<dt>cmix v21</dt><dd>7.033× " in page and ">6.926×<" in page
     empty = (out / "corpora/enwik9.html").read_text()
     assert "No runs on this corpus yet." in empty and "charts.js" not in empty
     model = (out / "models/claude-b.html").read_text()
@@ -226,12 +227,12 @@ def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path
         (r["model"], r["name"], r["rank"], round(r["score"], 4)) for r in site_data(tmp_path / "results")["overall"]
     ] == [
         ("claude-5-5-opus", "Claude Opus 5.5", 1, 2.095),
-        ("xz -9e", "xz -9e", None, 1.7046),
+        ("XZ Utils", "XZ Utils", None, 1.7046),
     ]
     build(tmp_path / "results", tmp_path / "site")
     index = (tmp_path / "site/index.html").read_text()
     tbody = re.search(r"<tbody>.*</tbody>", index, re.DOTALL)[0]
-    assert "General-purpose compressor (XZ Utils 5.2.5), run on every file" in tbody and "cmix" not in tbody
+    assert "General-purpose compressor, run on every file" in tbody and "cmix" not in tbody
     assert '<a class="model" href="models/claude-5-5-opus.html">Claude Opus 5.5</a>' in index
     model = (tmp_path / "site/models/claude-5-5-opus.html").read_text()
     assert "<h1>Claude Opus 5.5</h1>" in model and "<code>claude-5-5-opus</code>" in model
@@ -241,6 +242,8 @@ def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path
     assert "cmix v21" in (tmp_path / "site/corpora/cedict.html").read_text()
     eroica = (tmp_path / "site/corpora/eroica.html").read_text()
     assert [b[0] for b in _chart(eroica)["baselines"]] == [
-        "xz -9e",
-        "flac -8 -e -p",
-    ] and "<dt>flac -8 -e -p</dt>" in eroica
+        "XZ Utils",
+        "FLAC",
+    ] and "<dt>FLAC</dt>" in eroica
+    # A baseline goes by its tool's name; the command it ran shows under the name.
+    assert '<td>FLAC<small class="sub mono">flac -8 -e -p</small></td>' in eroica
