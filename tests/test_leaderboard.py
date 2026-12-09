@@ -60,7 +60,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
             "cedict/gpt-a__12h": _record("gpt-a", 12, [(0.5, 0.9), (12, 1.1)], 2_500_000, "cedict"),
             "cedict/claude-b__12h_crashed": _record("claude-b", 12, [(1, 1.0), (12, 1.0)], 2_800_000, "cedict"),
             "cedict/claude-b__12h": _record(
-                "claude-b", 12, [(2, 1.8), (12, 2.0)], 1_400_000, "cedict", reasoning_effort="high"
+                "claude-b", 12, [(2, 1.8), (12, 2.0)], 1_400_000, "cedict", reasoning={"effort": "high"}
             ),
             "plotly_min_js/claude-b__12h": _record("claude-b", 12, [(1, 1.2), (12, 1.5)], 744_141, "plotly_min_js"),
         },

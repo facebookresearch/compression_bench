@@ -161,6 +161,7 @@ def site_data(results: Path) -> dict:
         rows = []
         for r in runs:
             curve, final, m = best_so_far(r["points"], scale), r["final"], r["run"]["model_name"].split("/")[-1]
+            kw = r["run"].get("model_kwargs") or {}
             # Size, bpc and the timing fields are missing when the final submission is invalid; it scores 0.
             rows.append(
                 {
@@ -169,7 +170,9 @@ def site_data(results: Path) -> dict:
                     "model": m,
                     **model[m],
                     "agent": r["run"].get("agent", AGENT),
-                    "thinking": (r["run"].get("model_kwargs") or {}).get("reasoning_effort")
+                    # Responses API runs pass `reasoning`, chat completions runs `reasoning_effort`.
+                    "thinking": kw.get("reasoning", {}).get("effort")
+                    or kw.get("reasoning_effort")
                     or DEFAULT_THINKING.get(m.split("-")[0], "default"),
                     "score": final["reward"] * scale,
                     "valid": final["valid"] == 1.0,
