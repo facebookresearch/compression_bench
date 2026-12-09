@@ -144,7 +144,7 @@ class CompressionBenchAgent(DefaultAgent):
             # failed turn first. It carries the cost, which DefaultAgent reads from the first message.
             if "gemini" in self.model.config.model_name:
                 cost = e.messages[0]["extra"]["cost"]
-                e.messages.insert(0, {"role": "assistant", "content": "(no tool call)", "extra": {"cost": cost}})
+                e.messages = ({"role": "assistant", "content": "(no tool call)", "extra": {"cost": cost}}, *e.messages)
             raise
         self.calls.append((time.monotonic() - self.start, _call_tokens(message)))
         return message

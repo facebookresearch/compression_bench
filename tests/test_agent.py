@@ -53,6 +53,41 @@ def test_agent_runs_until_the_time_budget_and_ignores_submit() -> None:
     assert "late" in observations[3]
 
 
+@pytest.mark.parametrize(("model_name",), [("openai/gemini-test",), ("openai/other",)])
+def test_reply_without_a_tool_call_keeps_the_run_going(model_name: str) -> None:
+    from minisweagent.environments.local import LocalEnvironment
+    from minisweagent.exceptions import FormatError
+    from minisweagent.models.test_models import DeterministicModel, make_output
+
+    from compression_bench.agent import CompressionBenchAgent
+
+    class FirstReplyHasNoToolCall(DeterministicModel):
+        def query(self, messages, **kwargs):
+            if len(messages) == 2:
+                raise FormatError({"role": "user", "content": "nudge", "extra": {"cost": 0.25}})
+            return super().query(messages, **kwargs)
+
+    commands = ["echo hi", "/sleep 1.5", "echo late"]
+    agent = CompressionBenchAgent(
+        FirstReplyHasNoToolCall(outputs=[make_output("", [{"command": c}]) for c in commands], model_name=model_name),
+        LocalEnvironment(),
+        system_template="system",
+        instance_template="task",
+        act_time_budget_sec=1.0,
+        block_idle_waits=False,
+        command_timeout_sec=60,
+        context_window_tokens=200_000,
+    )
+    assert agent.run()["exit_status"] == "TimeBudget"
+    turns = [(m["role"], m["content"]) for m in agent.messages[2:4]]
+    if "gemini" in model_name:
+        # The Gemini gateway needs a model turn between the last tool result and the nudge.
+        assert turns == [("assistant", "(no tool call)"), ("user", "nudge")]
+    else:
+        assert turns[0] == ("user", "nudge")
+    assert agent.cost == pytest.approx(0.25 + 2.0)
+
+
 def test_snapshotter_copies_each_new_submission_once(tmp_path) -> None:
     src = tmp_path / "submission.wasm"
     env = SimpleNamespace(config=SimpleNamespace(executable=str(tmp_path / "fake")), container_id="c")
