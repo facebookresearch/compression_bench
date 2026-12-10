@@ -21,7 +21,7 @@
   "module_bytes": 232119801.0,
   "instructions": 9211503413902.0,
   "mismatched_bytes": 0.0,
-  "seconds": 3597.666,
+  "seconds": 3332.905,
   "kolmogorov_upper_bound_bytes": 232119801,
   "bits_per_char": 1.856958408,
   "compression_ratio": 4.308120184886769,
@@ -78,7 +78,7 @@
   {
    "elapsed_sec": 24531.0,
    "tokens": 74464503,
-   "reward": 0.0
+   "reward": 1.2694027682396494
   },
   {
    "elapsed_sec": 37721.0,

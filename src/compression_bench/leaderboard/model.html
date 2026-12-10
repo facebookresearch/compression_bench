@@ -44,7 +44,7 @@
         <td class="num">{{ "%.3f" | format(r.bpb) if r.bpb else "–" }}</td>
         {% for v in r.at %}<td class="num at muted">{{ v | sig if v else "–" }}</td>{% endfor %}
         <td class="num muted">{{ r.tokens | si if r.tokens else "–" }}</td>
-        {% if r.seconds is not none %}<td class="num muted" data-tip="{{ "%.0f" | format(100 * r.instructions / r.instruction_limit) }}% of the fuel cap">{{ "%.0f" | format(r.seconds) }} s</td>{% else %}<td class="num muted">–</td>{% endif %}
+        {% if r.instructions is not none %}<td class="num muted" data-tip="{{ "%.0f" | format(100 * r.instructions / r.instruction_limit) }}% of the fuel cap">{{ "%.0f" | format(r.seconds) }} s</td>{% else %}<td class="num muted">–</td>{% endif %}
       </tr>
     {% endfor %}
     </tbody>

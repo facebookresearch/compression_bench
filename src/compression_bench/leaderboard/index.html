@@ -61,7 +61,7 @@
         {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
         <tr class="prov-{{ r.provider | lower }}" data-href="{{ href }}">
           <td><a class="model" href="{{ href }}">{{ r.name }}{% if not r.dash %} ({{ r.thinking }}){% endif %}</a></td>
-          <td class="num score">{% if r.score %}{{ r.score | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
+          <td class="num score">{% if r.score %}{{ r.score | x }}{% elif r.score is none %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% else %}<span class="faint" data-tip="A run with no valid submission scores 0, so the harmonic mean is 0" tabindex="0">invalid on {{ r.scores | select("eq", 0) | list | length }}</span>{% endif %}</td>
           <td class="num tokens">{{ r.tokens | si }}</td>
         </tr>
         {% endif %}
