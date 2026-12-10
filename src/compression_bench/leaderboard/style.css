@@ -1373,6 +1373,19 @@ tr.base td.num {
   .main-table td:first-child {
     white-space: normal;
   }
+  /* The score column would be as wide as its header; the header wraps instead (the popover explains the score). */
+  .main-table th.num {
+    white-space: normal;
+  }
+  .main-table th.num small {
+    display: none;
+  }
+  .main-table .effort {
+    white-space: nowrap;
+    font-size: 0.875em;
+    font-weight: 400;
+    color: var(--muted);
+  }
   .flow ol {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -1401,6 +1414,13 @@ tr.base td.num {
   }
   .tokens {
     display: none;
+  }
+  /* Room for a name and its thinking level on one line. */
+  .main-table th .wide {
+    display: none;
+  }
+  .main-table td:first-child {
+    font-size: 15px;
   }
 }
 /* Four links and the theme button on the narrowest phones. */

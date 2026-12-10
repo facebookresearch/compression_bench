@@ -117,7 +117,9 @@ def eval_(
     run_dir: Path = typer.Argument(..., help="Directory of <instance>/run.json + submission.wasm"),
     image: str = ImageOpt,
     executable: str = ExecutableOpt,
-    timeout_seconds: int = typer.Option(4 * 3600, help="Wall-clock guard per scoring run; the fuel cap is the real limit"),
+    timeout_seconds: int = typer.Option(
+        4 * 3600, help="Wall-clock guard per scoring run; the fuel cap is the real limit"
+    ),
     ttc_interval_min: float = typer.Option(30, help="Test-time-compute curve grid"),
 ) -> None:
     """Score every instance in a fresh container and write <instance>/eval.json."""

@@ -135,7 +135,9 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     )
     # The landing page is the table, the files, the overall curve, About and FAQ; each model row links to its page.
     index = (out / "index.html").read_text()
-    assert [h.strip() for h in re.findall(r"<th(?: [^>]*)?>(?:\s*<(?:span|button)[^>]*>)?([^<]+)", index)] == [
+    # A header's text is everything before its note or popover; a phone hides part of it with a span.
+    heads = re.findall(r"<th(?: [^>]*)?>(.*?)</th>", index, re.DOTALL)
+    assert [re.sub(r"<[^>]+>", "", re.split(r"<(?:small|div)\b", h)[0]).strip() for h in heads] == [
         "Model",
         "Compression ratio",
         "Tokens",
@@ -145,12 +147,17 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert 'id="detailed"' not in index and "<th>Agent</th>" not in index
     assert '<p class="board-caption">mini-SWE-agent with 12h acting limit · Last updated ' in index
     assert '<div class="table-card main-table">' in index
-    assert ">claude-b (default)</a>" in index and ">claude-b (max)</a>" in index and ">gpt-a (medium)</a>" in index
+    assert all(
+        f'>{m} <span class="effort">({e})</span></a>' in index
+        for m, e in (("claude-b", "default"), ("claude-b", "max"), ("gpt-a", "medium"))
+    )
     style = (out / "style.css").read_text()
     assert ".main-table {\n  width: fit-content;\n  max-width: 100%;\n  margin: 0 auto;" in style
     assert ".main-table table {\n  width: max-content;" in style
     assert '<div class="board-notes">' not in index
-    assert '<button type="button" class="info-trigger" popovertarget="ratio-help">Compression ratio</button>' in index
+    assert (
+        '<button type="button" class="info-trigger" popovertarget="ratio-help" aria-label="Compression ratio">' in index
+    )
     assert '<div class="info-popover" id="ratio-help" popover>' in index
     assert '<button type="button" class="info-trigger" popovertarget="xz-help">XZ Utils</button>' in index
     assert '<div class="info-popover" id="xz-help" popover>' in index
@@ -266,7 +273,10 @@ def test_overall_compares_with_xz_and_hides_cmix_where_unmeasured(tmp_path: Path
     index = (tmp_path / "site/index.html").read_text()
     tbody = re.search(r"<tbody>.*</tbody>", index, re.DOTALL)[0]
     assert 'popovertarget="xz-help">XZ Utils</button>' in tbody and "<td>cmix v21" not in tbody
-    assert '<a class="model" href="models/claude-5-5-opus.html">Claude Opus 5.5 (default)</a>' in index
+    assert (
+        '<a class="model" href="models/claude-5-5-opus.html">Claude Opus 5.5 <span class="effort">(default)</span></a>'
+        in index
+    )
     model = (tmp_path / "site/models/claude-5-5-opus.html").read_text()
     assert "<h1>Claude Opus 5.5</h1>" in model and "<code>claude-5-5-opus</code>" in model
     assert [s["name"] for s in _chart((tmp_path / "site/corpora/cedict.html").read_text())["series"]] == [

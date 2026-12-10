@@ -29,7 +29,7 @@
         <tr>
           <th>Model</th>
           <th class="num">
-            <button type="button" class="info-trigger" popovertarget="ratio-help">Compression ratio</button>
+            <button type="button" class="info-trigger" popovertarget="ratio-help" aria-label="Compression ratio"><span class="wide">Compression </span>ratio</button>
             <small>score · higher is better</small>
             <div class="info-popover" id="ratio-help" popover>
               <b>Compression ratio</b>
@@ -60,7 +60,7 @@
         {% else %}
         {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
         <tr class="prov-{{ r.provider | lower }}" data-href="{{ href }}">
-          <td><a class="model" href="{{ href }}">{{ r.name }}{% if not r.dash %} ({{ r.thinking }}){% endif %}</a></td>
+          <td><a class="model" href="{{ href }}">{{ r.name.split(" (")[0] }} <span class="effort">({{ r.thinking }})</span></a></td>
           <td class="num score">{% if r.score %}{{ r.score | x }}{% elif r.score is none %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% else %}<span class="faint" data-tip="A run with no valid submission scores 0, so the harmonic mean is 0" tabindex="0">invalid on {{ r.scores | select("eq", 0) | list | length }}</span>{% endif %}</td>
           <td class="num tokens">{{ r.tokens | si }}</td>
         </tr>
