@@ -26,7 +26,7 @@ from compression_bench.prompts import SUBMISSION_PATH, system_prompt, user_promp
 
 TEMPLATES = Path(__file__).parent / "harbor_task"
 MAX_MEMORY_BYTES = 10 * 10**9
-SCORE_TIMEOUT_SEC = 3600
+SCORE_TIMEOUT_SEC = 4 * 3600
 
 
 def export_tasks(

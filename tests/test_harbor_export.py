@@ -47,7 +47,7 @@ def test_export_writes_one_harbor_task_per_corpus(tmp_path: Path) -> None:
         "network_mode": "no-network",
     }
     # Scored in a fresh copy of the environment, never the agent's own.
-    assert config["verifier"] == {"environment_mode": "separate", "timeout_sec": 4500}
+    assert config["verifier"] == {"environment_mode": "separate", "timeout_sec": 4 * 3600 + 900}
     assert config["metadata"]["corpus_sha256"] == c.sha256 and config["metadata"]["reference"] == "xz -9e"
     assert (
         "cmix_bytes" in config["metadata"]

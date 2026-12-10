@@ -342,7 +342,11 @@ def run(config: RunConfig, out: Path) -> dict:
         if snapshotter.is_alive():
             snapshotter.join()
         cp = [env.config.executable, "cp", f"{env.container_id}:{SUBMISSION_PATH}", str(out / "submission.wasm")]
-        subprocess.run(cp, check=False, capture_output=True)
+        # Many runs ending at once contend for rootless podman's database lock; a failed copy would lose the submission.
+        for _ in range(10):
+            if b"database is locked" not in subprocess.run(cp, check=False, capture_output=True).stderr:
+                break
+            time.sleep(30)
         (out / "usage.json").write_text(json.dumps({"calls": agent.calls}))
         env.cleanup()
     return result

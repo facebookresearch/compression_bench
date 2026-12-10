@@ -37,7 +37,9 @@ MAX_SUBMISSION_BYTES = 2 * 10**9
 class EvalConfig:
     image: str = "compression_bench:latest"
     executable: str = "docker"
-    timeout_seconds: int = 3600
+    # A guard only: the fuel cap is the time limit. A full-fuel decode takes about an hour and slows under load, so a
+    # tighter wall-clock cap would fail valid submissions depending on what else the machine is running.
+    timeout_seconds: int = 4 * 3600
     container_memory: str = "16g"
     ttc_interval_sec: float = 1800
 
