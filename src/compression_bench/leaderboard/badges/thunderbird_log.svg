@@ -1,0 +1,7 @@
+<!--
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b"/><text x="12" y="27" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" fill="#94a3b8">&gt;_</text><path d="M58 12 31 55h17l-6 33 28-45H53z" fill="#facc15"/></svg>

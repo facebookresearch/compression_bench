@@ -1,0 +1,39 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+{% extends "base.html" %}
+{% from "macros.html" import preview %}
+{% set page = "corpora" %}
+{% set modalities = data.corpora | map(attribute="modality") | unique | list %}
+{% block title %}Corpora · compression_bench{% endblock %}
+{% block head %}
+<style>
+{% for m in modalities %}main:has(#m-{{ m }}:checked) .corpus-card:not([data-modality="{{ m }}"]) { display: none; }
+{% endfor %}</style>
+{% endblock %}
+{% block main %}
+<header class="page-head center">
+  <h1>Corpora</h1>
+  <p class="lede">{{ data.corpora | length }} pinned corpora across {{ modalities[:-1] | map("lower") | join(", ") }} and model {{ modalities[-1] | lower }}. Each is
+  rebuilt byte for byte from its upstream source and checked against its SHA-256 before it goes into the benchmark
+  image.</p>
+</header>
+<div class="filters" role="radiogroup" aria-label="Modality">
+  <input type="radio" name="modality" id="m-all" checked><label for="m-all">All</label>
+  {% for m in modalities %}<input type="radio" name="modality" id="m-{{ m }}"><label for="m-{{ m }}">{{ m }}</label>{% endfor %}
+</div>
+<div class="corpus-grid">
+{% for c in data.corpora %}
+  <a class="corpus-card" href="corpora/{{ c.name }}.html" data-modality="{{ c.modality }}">
+    {{ preview(c.preview, root, play=false) }}
+    <h3 class="mono">{{ c.name }}</h3>
+    <p>{{ c.description | prose }}</p>
+    <div class="facts"><span class="chip">{{ c.modality }}</span><span class="mono faint">{{ c.size_bytes | size }}</span><span class="faint">{{ c.baselines[0].name }} {{ c.baselines[0].score | x }}</span></div>
+    <div class="best mono">{% for top in c.rows if top.rank == 1 %}Best score: <b>{{ top.score | x }}</b> <span class="faint">{{ top.name }}</span>{% else %}<span class="faint">No runs yet</span>{% endfor %}</div>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+{% extends "base.html" %}
+{% set page = "team" %}
+{% set affiliations = data.team | map(attribute=1) | unique | list %}
+{% set bibtex %}@misc{wasti2026compressionbench,
+  title={ {{- "{compression\\_bench}: How Much Can LMs Compress Real-World Text, Audio and Video Files?" -}} },
+  author={ {{- data.team | map(attribute=0) | join(" and ") -}} },
+  year={2026},
+  howpublished={\url{ {{- data.url -}} }},
+}{% endset %}
+{% block title %}Team · compression_bench{% endblock %}
+{% block main %}
+<div class="team-page">
+  <header class="page-head">
+    <h1>Team</h1>
+    <p class="lede">compression_bench is developed by researchers at {{ affiliations | join(", ") }}.</p>
+  </header>
+  <ul class="team">
+  {% for name, affiliation in data.team %}
+    <li><b>{{ name }}</b><span>{{ affiliation }}</span></li>
+  {% endfor %}
+  </ul>
+  <section>
+    <h2>Get in touch</h2>
+    <p>Have suggestions or ideas? Open an issue or a pull request on our <a href="{{ data.repo }}">GitHub
+    repository</a>, or email <a href="mailto:{{ data.contact }}">{{ data.contact }}</a>.</p>
+  </section>
+  <section class="cite">
+    <h2>Citation</h2>
+    <p>If you use compression_bench in your work, please cite it:</p>
+    <pre><code>{{ bibtex }}</code></pre>
+    <button type="button" class="sha" data-copy="{{ bibtex }}">Copy BibTeX</button>
+  </section>
+</div>
+{% endblock %}

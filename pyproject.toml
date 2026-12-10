@@ -1,0 +1,45 @@
+[project]
+name = "compression-bench"
+version = "0.1.0"
+description = "Bound the Kolmogorov complexity of real corpora: agents write the smallest wasm program that prints each one"
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Bram Wasti", email = "bwasti@meta.com" },
+]
+requires-python = ">=3.10"
+dependencies = [
+    "typer>=0.15",
+    "rich>=13",
+    "jinja2>=3",
+]
+
+[project.optional-dependencies]
+# litellm 1.106 imports the optional `mcp` package whenever tools are passed.
+agent = ["mini-swe-agent>=2.2", "litellm<1.106"]
+corpora = ["pyarrow>=15", "pillow>=10", "soundfile>=0.12"]
+scorer = ["wasmtime==49.0.0"]
+plot = ["matplotlib>=3.8"]
+
+[project.scripts]
+compression-bench = "compression_bench.cli.main:app"
+
+[build-system]
+requires = ["uv_build>=0.10.4,<0.11.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "mini-swe-agent>=2.2",
+    "litellm<1.106",
+    "matplotlib>=3.8",
+    "wasmtime==49.0.0",
+    "ziglang==0.16.0",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,11 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+#!/bin/bash
+# Oracle for compression_bench/{{ c.name }}: the image's starting point, the corpus raw-DEFLATEd into a freestanding
+# inflate decoder. It checks the task end to end; agents are expected to beat it by far.
+set -euo pipefail
+bash /task/reference/build.sh {{ c.path }} {{ submission }}

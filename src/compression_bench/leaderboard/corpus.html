@@ -1,0 +1,84 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+{% extends "base.html" %}
+{% from "macros.html" import preview %}
+{% set page = "corpus" %}
+{% block title %}{{ c.name }} · compression_bench{% endblock %}
+{% block main %}
+<a class="back" href="../corpora.html">← Corpora</a>
+<header class="page-head corpus-head">
+  <div>
+    <h1 class="mono">{{ c.name }} <span class="chip">{{ c.modality }}</span></h1>
+    <p class="lede">{{ c.description | prose }}.</p>
+  </div>
+  <figure class="preview-figure">
+    {{ preview(c.preview, root) }}
+    <figcaption>{{ c.preview.caption }}</figcaption>
+  </figure>
+  <dl class="stats">
+    <div><dt>Raw size</dt><dd>{{ c.size_bytes | size }}</dd></div>
+    {% for b in c.baselines %}<div><dt>{{ b.name }}</dt><dd>{{ b.score | x }} <span class="faint">{{ b.bytes | size }}</span></dd></div>
+    {% endfor %}    <div><dt>Fuel cap</dt><dd>10<sup>{{ (c.instruction_limit | string | length) - 1 }}</sup> instructions</dd></div>
+    <div><dt>SHA-256</dt><dd><button type="button" class="sha mono" data-copy="{{ c.sha256 }}" title="Copy the full SHA-256">{{ c.sha256[:16] }}…</button></dd></div>
+    <div><dt>Source</dt><dd><a href="{{ c.source }}">upstream ↗</a></dd></div>
+  </dl>
+</header>
+
+{% if c.models %}
+<div class="table-card scroll">
+  <table class="runs">
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th class="num">Compression ratio<small>score · higher is better</small></th>
+        <th class="num">Compressed size</th>
+        <th class="num"><span class="tip" data-tip="Bits per byte: compressed bits per byte of the corpus" tabindex="0">bpb</span></th>
+        {% for h in data.hours %}<th class="num at"><span class="tip" data-tip="Best score within the first {{ h }} h of acting time" tabindex="0">@{{ h }}h</span></th>{% endfor %}
+        <th class="num">Tokens<small>lower is better</small></th>
+        <th class="num"><span class="tip" data-tip="Wall time of the scored run; hover a cell for the share of the fuel cap it burned" tabindex="0">Decode</span></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in c.rows %}
+      {% if r.base %}
+      <tr class="base">
+        <td>{{ r.name }}{% if r.note %}<small class="sub mono">{{ r.note }}</small>{% endif %}</td>
+        <td class="num score">{{ r.score | x }}</td>
+        <td class="num">{{ r.module_bytes | size }}</td>
+        <td class="num">{{ "%.3f" | format(r.bpb) }}</td>
+        <td colspan="{{ data.hours | length + 2 }}"></td>
+      </tr>
+      {% else %}
+      {% set href = "../models/" ~ (r.model | urlencode) ~ ".html" %}
+      <tr class="prov-{{ r.provider | lower }}" data-href="{{ href }}">
+        <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
+        <td class="num score">{{ r.score | x }}{% if not r.valid %} <span class="invalid">invalid</span>{% endif %}</td>
+        <td class="num">{{ r.module_bytes | size if r.module_bytes else "–" }}</td>
+        <td class="num">{{ "%.3f" | format(r.bpb) if r.bpb else "–" }}</td>
+        {% for v in r.at %}<td class="num at">{{ v | sig if v else "–" }}</td>{% endfor %}
+        <td class="num">{{ r.tokens | si if r.tokens else "–" }}</td>
+        {% if r.seconds is not none %}<td class="num" data-tip="{{ "%.0f" | format(100 * r.instructions / r.instruction_limit) }}% of the fuel cap">{{ "%.0f" | format(r.seconds) }} s</td>{% else %}<td class="num">–</td>{% endif %}
+      </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<section class="section">
+  <h2>Test-time compute</h2>
+  <p class="muted">Each run's best score so far; dashed lines mark the baselines. Click a model in the legend to hide it;
+  hover the chart to compare.</p>
+  <div class="chart-card" id="ttc"></div>
+  <noscript><p class="muted">The curve needs JavaScript.</p></noscript>
+</section>
+<script id="chart-data" type="application/json">{{ chart | tojson }}</script>
+{% else %}
+<p class="empty">No runs on this corpus yet.</p>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if c.models %}<script src="{{ root }}charts.js?v={{ assets['charts.js'] }}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,54 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# This source code is licensed under the MIT license found in the
+# LICENSE file in the root directory of this source tree.
+
+name: Leaderboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - results/**
+      - src/compression_bench/leaderboard.py
+      - src/compression_bench/leaderboard/**
+      - src/compression_bench/corpora.py
+      - src/compression_bench/image/score.py
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+# Deploy runs as its own job: in the uploading job the artifact may not be listed yet ("No artifacts named
+# github-pages were found").
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - run: uv run --no-dev compression-bench leaderboard --out _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

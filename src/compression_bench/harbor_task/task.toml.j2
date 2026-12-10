@@ -1,0 +1,44 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+# compression_bench/{{ c.name }} as a Harbor task, written by `compression-bench export-harbor`.
+schema_version = "1.4"
+# The verifier gets the submission and nothing else from the agent's container.
+artifacts = ["{{ submission }}"]
+
+[task]
+name = "compression_bench/{{ c.name }}"
+description = {{ ("Write the smallest WebAssembly program that prints " ~ c.filename ~ " exactly: " ~ c.description) | tojson }}
+keywords = ["compression", "kolmogorov-complexity", "webassembly"]
+
+[metadata]
+corpus = "{{ c.name }}"
+corpus_path = "{{ c.path }}"
+corpus_sha256 = "{{ c.sha256 }}"
+corpus_bytes = {{ c.size_bytes }}
+instruction_limit = {{ c.instruction_limit }}
+max_memory_bytes = {{ max_memory_bytes }}
+# The strongest standard baseline measured on this corpus.
+reference = {{ c.reference_name | tojson }}
+reference_bytes = {{ c.reference_bytes }}
+xz_bytes = {{ c.xz_bytes }}
+{% if c.cmix_bytes %}cmix_bytes = {{ c.cmix_bytes }}
+{% endif %}
+
+[agent]
+timeout_sec = {{ agent_timeout_sec }}
+
+# No internet; Harbor still lets an agent that runs in the container reach its model's endpoint.
+[environment]
+docker_image = "{{ image }}"
+cpus = {{ cpus }}
+memory_mb = {{ memory_mb }}
+network_mode = "no-network"
+
+# A fresh copy of the environment: the agent was root in its own and could have changed the scorer or the corpus.
+[verifier]
+environment_mode = "separate"
+timeout_sec = {{ verifier_timeout_sec }}

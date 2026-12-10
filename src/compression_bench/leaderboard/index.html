@@ -1,0 +1,241 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+{% extends "base.html" %}
+{% from "macros.html" import preview %}
+{% set page = "index" %}
+{% block brand %}<span></span>{% endblock %}
+{% block head %}
+<style>
+{% for b in data.buckets %}.files:has(.part[data-bucket="{{ b.key }}"]:is(:hover, :focus-visible)) .tile:not([data-bucket="{{ b.key }}"]) { opacity: 0.3; }
+{% endfor %}</style>
+{% endblock %}
+{% block main %}
+{% set n = data.active | length %}
+{% set budget = data.overall | rejectattr("base") | map(attribute="budget") | unique | join(", ") %}
+{% set agent = data.overall | rejectattr("base") | map(attribute="agent") | unique | join(", ") %}
+<section class="hero">
+  <h1 class="wordmark">compression<span>_bench</span></h1>
+  <p class="question">How much can LMs compress real-world text, audio and video files?</p>
+</section>
+
+<section class="board">
+  <div class="table-card main-table">
+    <table class="lb">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th class="num">
+            <button type="button" class="info-trigger" popovertarget="ratio-help">Compression ratio</button>
+            <small>score · higher is better</small>
+            <div class="info-popover" id="ratio-help" popover>
+              <b>Compression ratio</b>
+              <p>The score is the file's size divided by the program's size, averaged over all {{ n }} corpora
+              (harmonic mean). There is no fixed maximum: the best possible program for a file is the shortest one
+              that prints it, and no one can compute how short that is.</p>
+            </div>
+          </th>
+          <th class="num tokens">Tokens<small>lower is better</small></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in data.overall %}
+        {% if r.base %}
+        <tr class="base">
+          <td>{% if r.name == "XZ Utils" %}
+            <button type="button" class="info-trigger" popovertarget="xz-help">{{ r.name }}</button>
+            <div class="info-popover" id="xz-help" popover>
+              <b>XZ Utils</b>
+              <p>XZ Utils 5.2.5, run as <code>xz -9e</code>, is a general-purpose compressor run on every file for
+              comparison. Corpus pages add the other baselines measured there:
+              {% for name in data.corpora | map(attribute="baselines") | sum(start=[]) | map(attribute="name") | reject("eq", "XZ Utils") | unique %}{{ name }}{{ "." if loop.last else ", " }}{% endfor %}</p>
+            </div>
+          {% else %}{{ r.name }}<small class="sub">{{ r.note }}</small>{% endif %}</td>
+          <td class="num score">{{ r.score | x }}</td>
+          <td class="tokens"></td>
+        </tr>
+        {% else %}
+        {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
+        <tr class="prov-{{ r.provider | lower }}" data-href="{{ href }}">
+          <td><a class="model" href="{{ href }}">{{ r.name }}{% if not r.dash %} ({{ r.thinking }}){% endif %}</a></td>
+          <td class="num score">{% if r.score %}{{ r.score | x }}{% else %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% endif %}</td>
+          <td class="num tokens">{{ r.tokens | si }}</td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="board-caption">{{ agent }} with {{ budget }} acting limit · Last updated {{ data.generated }}</p>
+  <div class="files">
+    <p class="more"><b>The {{ data.corpora | length }} files</b><a href="corpora.html">All corpora →</a></p>
+    <div class="mix" role="group" aria-label="The files by kind">
+    {% for b in data.buckets %}
+      {% set label = {"Text": "Text", "Code and logs": "Code/logs", "Audio and video": "Audio/Video", "Model weights": "Weights"}[b.name] %}
+      <span class="part{% if loop.index == 4 %} dark{% endif %}" data-bucket="{{ b.key }}" tabindex="0" style="flex: {{ b.files | length }}; background: var(--c{{ loop.index }})" title="{{ b.name }}: {{ b.files | join(', ') }}" aria-label="{{ b.name }}, {{ '%.0f' | format(100 * b.share) }}%: {{ b.files | join(', ') }}"><b>{{ label }} <span>{{ "%.0f" | format(100 * b.share) }}%</span></b></span>
+    {% endfor %}
+    </div>
+    <div class="gallery">
+    {% for c in data.corpora %}
+      <div class="tile" data-bucket="{{ c.bucket }}">{{ preview(c.preview, root) }}<a class="mono" href="corpora/{{ c.name }}.html">{{ c.name }}</a></div>
+    {% endfor %}
+    </div>
+  </div>
+  {% if chart.series %}
+  <div class="ttc-overall">
+    <p class="more"><b>Test-time compute</b></p>
+    <p class="lead-note">Each model's overall score from its best submissions so far, against acting time. All {{ n }}
+    corpora run at once, so 4 h is 4 h on every file; a curve starts once the model has a valid submission on all of
+    them.</p>
+    <div class="chart-card" id="ttc"></div>
+    <noscript><p class="muted">The curve needs JavaScript.</p></noscript>
+  </div>
+  <script id="chart-data" type="application/json">{{ chart | tojson }}</script>
+  {% endif %}
+</section>
+
+<section class="reading">
+  <h2>About</h2>
+  <p>The benchmark is a collection of {{ data.corpora | length }} real files: text, code, logs, video, audio and model
+  weights. Each file is one task; this site calls them <i>corpora</i>. An agent gets {{ budget }} to compress a file as
+  much as it can, with no internet access. Its output is a single self-contained file, <code>submission.wasm</code>: a
+  <a class="tip" href="https://webassembly.org/" data-tip="A compact, sandboxed binary format for programs. C, C++, Rust and other languages compile to it; it runs in browsers and in standalone runtimes like Wasmtime.">WebAssembly</a>
+  program that prints the original file.</p>
+  <p>Nothing restricts how the agent compresses, as long as the decoder fits in that program. Many submissions so far
+  are context-mixing compressors: several small models each predict the next bit from a different context (the previous
+  bytes, the current word, the line above), small neural networks that keep learning while the program runs combine
+  those predictions, and an arithmetic coder turns them into bits. An agent could also train a model ahead of time and
+  ship its weights in the file, if they save more bytes than they cost. Either way, scoring well takes a deep model of
+  the data and the engineering to run it within the instruction budget.</p>
+  <p>Because the program carries its own decompressor and data, its size is an upper bound on the file's
+  <a class="tip" href="https://en.wikipedia.org/wiki/Kolmogorov_complexity" data-tip="The length of the shortest program that prints a given file. No algorithm can compute it, but every program that prints the file bounds it from above.">Kolmogorov
+  complexity</a>.</p>
+  <div class="flow" role="group" aria-label="How a submission is made and scored">
+    <div class="stage">
+      <p class="stage-label"><b>Inference</b> the agent writes the program</p>
+      <ol>
+        <li><b>Corpus</b><span>one file under /task/, up to 1&nbsp;GB</span></li>
+        <li><b>Agent</b><span>{{ budget }} in an offline sandbox</span></li>
+        <li><b>submission.wasm</b><span>a single self-contained file</span></li>
+      </ol>
+    </div>
+    <div class="stage">
+      <p class="stage-label"><b>Evaluation</b> the program is run and scored</p>
+      <ol>
+        <li><b>{{ data.machine.split("/")[-1] }}</b><span>runs submission.wasm in a fresh container</span></li>
+        <li><b>Check</b><span>output matches the corpus byte for byte</span></li>
+        <li><b>Score</b><span>file size / program size</span></li>
+      </ol>
+    </div>
+  </div>
+  <p>Scoring runs the same program in a fresh container on <code>{{ data.machine }}</code>, a deterministic Wasmtime
+  configuration. If its output isn't exactly the corpus, byte for byte, or it runs past its fuel or memory limit, the
+  task scores zero. Otherwise the score is its compression ratio, the corpus's size divided by the program's size, and
+  higher is better.</p>
+  <p>The overall score is the harmonic mean over all {{ data.corpora | length }} corpora: one over the average fraction
+  of each file the program keeps, which is the ratio it would reach on an equal slice of every corpus. Every file has
+  equal weight, so general modeling beats tuning for one domain.</p>
+</section>
+
+<section class="reading faq">
+  <h2>FAQ</h2>
+  <details>
+    <summary>What is WebAssembly, and why use it?</summary>
+    <p><a href="https://webassembly.org/">WebAssembly</a> (Wasm) is a compact binary format for programs. It was built so
+    web browsers could run compiled code safely at near-native speed, and standalone runtimes like
+    <a href="https://wasmtime.dev/">Wasmtime</a> run it outside the browser too. Programs are written in an ordinary
+    language such as C, C++, Rust or Zig and compiled to a <code>.wasm</code> file, much as they would be compiled to an
+    executable.</p>
+    <p><b>Safety.</b> Every submission is untrusted code written by an agent. In Wasmtime it has no filesystem,
+    network or system calls, 10 GB of memory at most and a hard fuel cap. Its only way out is one host function, <code>env.emit(ptr, len)</code>, which streams
+    output bytes to the verifier.</p>
+    <p><b>Simplicity and determinism.</b> One <code>.wasm</code> file is both the decompressor and the compressed data:
+    there are no packaging rules, dynamic libraries or OS versions to game, and agents can use any language that
+    compiles to WebAssembly, or write it by hand in WAT, its text format. With NaN canonicalization on and threads and
+    relaxed SIMD off, <code>{{ data.machine }}</code> runs identically on every host, so the file's size is a
+    reproducible upper bound on the corpus's Kolmogorov complexity.</p>
+  </details>
+  <details>
+    <summary>How does this relate to the Hutter Prize and the Large Text Compression Benchmark?</summary>
+    <p>The <a href="http://prize.hutter1.net/">Hutter Prize</a> and Matt Mahoney's
+    <a href="http://mattmahoney.net/dc/text.html">Large Text Compression Benchmark</a>, along with classic suites
+    like the Calgary, Canterbury and Silesia corpora, made compression a concrete test of modeling. compression_bench
+    builds on that tradition: <code>enwik9</code> is in the suite, scored against the current Hutter Prize record
+    (110,793,128 bytes, decompressor included).</p>
+    <p>Three things differ. The contestants are autonomous agents with a fixed acting-time budget, not researchers
+    working over years. There are {{ data.corpora | length }} corpora across six modalities (English, Chinese and
+    bilingual Wikipedia text, a Chinese–English dictionary, minified JavaScript, Linux kernel headers, supercomputer
+    logs, raw video frames, 24-bit audio and model weights). And every submission runs on one deterministic WebAssembly
+    machine with a fixed instruction budget instead of a host-dependent Linux binary.</p>
+  </details>
+  <details>
+    <summary>How can I run this myself, and submit to the leaderboard?</summary>
+    <p>Install with <code>uv</code>, rebuild a corpus from its pinned upstream source (checked against its SHA-256),
+    build the image and run:</p>
+    <pre><code>uv sync --extra agent
+uv run compression-bench download --downloads downloads/ --only cedict
+uv run --extra corpora compression-bench build-corpora --downloads downloads/ --out corpora/ --only cedict
+uv run compression-bench build-image --corpora corpora/ --only cedict
+uv run compression-bench run cedict -m &lt;litellm-model&gt; -o runs/mine --hours 12
+uv run compression-bench eval runs/mine
+uv run compression-bench export runs/mine</code></pre>
+    <p>Add <code>--executable podman</code> if you don't use Docker. To score another agent, write
+    <code>RUN_DIR/&lt;instance&gt;/run.json</code>, the final <code>submission.wasm</code> and optional
+    <code>snapshots/&lt;elapsed_sec&gt;.wasm</code>, then run <code>compression-bench eval RUN_DIR</code>. To appear
+    here, open a pull request adding your exported records under <code>results/&lt;corpus&gt;/</code>.</p>
+  </details>
+  <details>
+    <summary>How is the leaderboard scored, what are the baselines, and is there a maximum score?</summary>
+    <p>On each corpus, score = corpus bytes / compressed bytes, the compression ratio, so higher is better. The overall
+    score is the harmonic mean over all {{ n }} corpora, one over the mean of compressed bytes / corpus bytes: the ratio on
+    an equal slice of every corpus. A model is ranked once it has a run on every one. Each model
+    and corpus counts one run: the longest budget, then the best final score.</p>
+    <p>The leaderboard compares every model with XZ Utils 5.2.5 (<code>xz -9e</code>), a general-purpose compressor, on
+    every corpus. Corpus pages add a strong standard codec where the modality has one (lossless WebP from libwebp 1.5.0
+    for <code>tears_of_steel</code>, FLAC 1.4.3 (<code>flac -8 -e -p</code>) for <code>eroica</code> and OpenZL
+    0.3.0 (<code>-l 9</code>) for <code>qwen_weights</code>), the Hutter Prize record for <code>enwik9</code>, and <code>cmix v21</code> where it has
+    been measured. Apart from the Hutter Prize record these are raw streams with no decoder, which flatters them
+    slightly.</p>
+    <p>There is no fixed maximum. The best possible score on a corpus is its size divided by the size of the
+    shortest <code>{{ data.machine }}</code> program that prints it, which is the corpus's Kolmogorov complexity on that
+    machine, and no algorithm can compute it. For a practical marker, the best agent runs already beat
+    <code>cmix v21</code>, a state-of-the-art research compressor, on some corpora.</p>
+  </details>
+  <details>
+    <summary>Can agents cheat, or does memorization break the benchmark?</summary>
+    <p>Every submission and snapshot is re-scored from scratch in a fresh container with no network, and counts only
+    if its output matches the pinned SHA-256 byte for byte. When it runs, the program cannot read
+    <code>/task/</code> or any file: it can only compute from the bytes inside <code>submission.wasm</code>.</p>
+    <p>Memorization is no shortcut either. Even if a model saw Wikipedia or the Linux headers in pretraining, its
+    program must still pack everything needed to reproduce the exact bytes. Turning prior knowledge into a shorter
+    self-contained program is real compression.</p>
+  </details>
+  <details>
+    <summary>What limits apply during a run and during decoding?</summary>
+    <p>The agent works until its acting-time budget runs out ({{ budget }}
+    here). There is no submit step: snapshots of <code>/workspace/submission.wasm</code> are taken along the way and
+    give the test-time compute curves.</p>
+    <p>When scored, a program gets up to 10 GB of linear memory and a fuel cap of about 10<sup>4</sup> instructions per
+    corpus byte, rounded up to a power of ten: 10<sup>11</sup> for <code>cedict</code> and
+    <code>plotly_min_js</code>, 10<sup>12</sup> for <code>linux_headers</code> and 10<sup>13</sup> for the rest.</p>
+  </details>
+  <details>
+    <summary>Why aren't the corpora in the repository?</summary>
+    <p>Together they are about 6.1 GB and come under different upstream licenses. Instead of redistributing them,
+    <code>compression-bench download</code> and <code>build-corpora</code> rebuild every file from pinned upstream
+    URLs and check its SHA-256 before it goes into the benchmark image.</p>
+  </details>
+</section>
+
+<section class="reading">
+  <a class="browse" href="corpora.html">
+    <span><b>Browse all {{ data.corpora | length }} corpora</b>
+    Wikipedia, code, logs, video, audio and model weights, with per-corpus results.</span>
+    <span class="arrow" aria-hidden="true">→</span>
+  </a>
+</section>
+{% endblock %}
+{% block scripts %}{% if chart.series %}<script src="{{ root }}charts.js?v={{ assets['charts.js'] }}"></script>{% endif %}{% endblock %}

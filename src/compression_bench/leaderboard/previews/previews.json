@@ -1,0 +1,57 @@
+{
+ "enwik9": {
+  "caption": "The start of the first article, Anarchism, as XML and wiki markup. English Wikipedia, CC BY-SA.",
+  "text": "<page>\n    <title>Anarchism</title>\n    <id>12</id>\n    <revision>\n      <id>42136831</id>\n      <timestamp>2006-03-04T01:41:25Z</timestamp>\n      <contributor>\n        <username>CJames745</username>\n        <id>832382</id>\n      </contributor>\n      <minor />\n      <comment>/* Anarchist Communism */  too many brackets</comment>\n      <text xml:space=\"preserve\">{{Anarchism}}\n'''Anarchism''' originated as a term of abuse first used against early [[working class]] [[radical]]s including the [[Diggers]] of the [[English Revolution]] and the [[sans-culotte|''sans-culottes'']] of the [[French Revolution]].[http://uk.encarta.msn.com/encyclopedia_761568770/Anarchism.html] Whilst the term is still used in a pejorative way to describe ''&quot;any act that used violent means to destroy the organization of society&quot;''&lt;ref&gt;[http://www.cas.sc.edu/socy/faculty/deflem/zhistorintpolency.html History of International Police Cooperation], from the final protocols of the &quot;International Conference of Rome for the Social Defense Against Anarchists&quot;, 1898&lt;/ref&gt;, it has also been taken up as a positive label by self-defined anarchists.",
+  "wrap": true
+ },
+ "zhwiki9": {
+  "caption": "The start of the first article, 数学 (mathematics). Chinese Wikipedia, CC BY-SA.",
+  "text": "数学\n\n数学，是研究數量、结构以及空间等概念及其变化的一門学科，屬於形式科學的一種。數學利用抽象化和邏輯推理，從計數、計算、量度、對物體形狀及運動的觀察發展而成。數學家們拓展這些概念，以公式化新的猜想，以及從選定的公理及定義出發，嚴謹地推導出一些定理。\n\n基礎數學的知識與運用是生活中不可或缺的一環。對數學基本概念的完善，早在古埃及、美索不达米亚及古印度历史上的古代數學文本便可觀見，而在古希臘那裡有更為嚴謹的處理。從那時開始，數學的發展便持續不斷地小幅進展，至16世紀的文藝復興時期，因为新的科學發現和數學革新兩者的交互，致使數學的加速发展，直至今日。数学并成为許多國家及地區的教育中的一部分。\n\n数学在许多领域都有应用，包括科學、工程、醫學、經濟學和金融學等。數學對這些領域的應用通常被稱為應用數學，有時亦會激起新的數學發現，並導致全新學科的發展，例如物理学的实质性发展中建立的某些理论激发数学家对于某些问题的不同角度的思考。數學家也研究純粹數學，就是數學本身的实质性內容，而不以任何實際應用為目標。許多研究雖然以純粹數學開始，但其过程中也發現許多可用之处。\n\n詞源 \n西方语言中“數學”（）一詞源自於古希臘語的（），其有“學習”、“學問”、“科學”，還有個較狹義且技術性的意思",
+  "wrap": true
+ },
+ "wiki_en_zh": {
+  "caption": "The first English article and, from the second half of the file, the Chinese article on the same topic. Wikipedia, CC BY-SA.",
+  "text": "'Amran Governorate\n\nʽAmran () is one of the governorates of Yemen.\n…\n阿姆蘭省\n\n阿姆蘭省（）是也門的一個省，位於該國的西北部、首都薩那西北方。面對7,971平方公里，2011年人口1,061,000人。",
+  "wrap": true
+ },
+ "cedict": {
+  "caption": "The first entries. CC-CEDICT, CC BY-SA 4.0.",
+  "text": "% % [pa1] /percent (Tw)/\n110 110 [yao1 yao1 ling2] /the emergency number for law enforcement in Mainland China and Taiwan/\n119 119 [yao1 yao1 jiu3] /the emergency number for firefighting services in Mainland China/\n11區 11区 [Shi2 yi1 Qu1] /(ACG) Japan (from the anime \"Code Geass\", in which Japan was renamed Area 11)/\n120 120 [yao1 er4 ling2] /the emergency number for medical assistance and first aid in Mainland China/\n2019冠狀病毒病 2019冠状病毒病 [er4 ling2 yi1 jiu3 guan1 zhuang4 bing4 du2 bing4] /COVID-19, the coronavirus disease identified in 2019/\n21三體綜合症 21三体综合症 [er4 shi2 yi1 san1 ti3 zong1 he2 zheng4] /trisomy; Down's syndrome/\n3C 3C [san1 C] /computers, communications, and consumer electronics/China Compulsory Certificate (CCC)/\n3D打印 3D打印 [san1 D da3 yin4] /to 3D print; 3D printing/\n3P 3P [san1 P] /(slang) threesome/\n3Q 3Q [san1 Q] /(Internet slang) thank you (loanword)/\n421 421 [si4 er4 yi1] /four grandparents, two parents and an only child/",
+  "wrap": false
+ },
+ "plotly_min_js": {
+  "caption": "A slice from the middle of the bundle. plotly.js, MIT license.",
+  "text": "for(var m=f.getters||[],g=new Array(p),w=0;w<p;++w)m.indexOf(w)>=0?g[w]=!0:g[w]=!1;return u(f.vertex,f.cell,f.phase,v,d,g)}},6199(n,a,o){\"use strict\";var s=o(1338),l={zero:function(M,x,T,A){var y=M[0],E=T[0];A|=0;var S=0,C=E;for(S=0;S<y;++S)x[A]=0,A+=C},fdTemplate1:function(M,x,T,A,y,E,S){var C=M[0],k=T[0],D=E[0],F=-1*k,P=k;A|=0,S|=0;var R=0,L=k,I=D;for(R=0;R<C;++R)y[S]=.5*(x[A+F]-x[A+P]),A+=L,S+=I},fdTemplate2:function(M,x,T,A,y,E,S,C,k,D){var F=M[0],P=M[1],R=T[0],L=T[1],I=E[0],B=E[1],O=k[0],$=k[1],Y=-1*R,K=R,j=-1*L,q=L;A|=0,S|=0,D|=0;var J=0,U=0,V=L,X=R-P*L,H=B,G=I-P*B,Q=$,te=O-P*$;for(U=0;U<F;++U){for(J=0;J<P;++J)y[S]=.5*(x[A+Y]-x[A+K]),C[D]=.5*(x[A+j]-x[A+q]),A+=V,S+=H,D+=Q;A+=X,S+=G,D+=te}}},u={cdiff:function(M){var x={};return function(A,y,E){var S=A.dtype,C=A.order,k=y.dtype,D=y.order,F=E.dtype,P=E.order,R=[S,C.join(),k,D.join(),F,P.join()].join(),L=x[R];return L||(x[R]=L=M([S,C,k,D,F,P])),L(A.shape.slice(0),A.data,A.stride,A.offset|0,y.data,y.stride,y.offset|0,E.data,E.stride,E.offset|0)}},zero:function(M){var x={};return function(A){var y=A.dtype,E=A.order,S=[y,E.join()].joi",
+  "wrap": true
+ },
+ "linux_headers": {
+  "caption": "The top of include/linux/list.h inside the archive. Linux kernel, GPL-2.0.",
+  "text": "/* SPDX-License-Identifier: GPL-2.0 */\n#ifndef _LINUX_LIST_H\n#define _LINUX_LIST_H\n\n#include <linux/container_of.h>\n#include <linux/types.h>\n#include <linux/stddef.h>\n#include <linux/poison.h>\n#include <linux/const.h>\n\n#include <asm/barrier.h>\n\n/*\n * Circular doubly linked list implementation.\n *\n * Some of the internal functions (\"__xxx\") are useful when",
+  "wrap": false
+ },
+ "thunderbird_log": {
+  "caption": "The first lines of the log, cut at the edge. Thunderbird logs via Loghub.",
+  "text": "- 1131523501 2005.11.09 aadmin1 Nov 10 00:05:01 src@aadmin1 in.tftpd[14620]: tftp: client does not accept options\n- 1131524071 2005.11.09 tbird-admin1 Nov 10 00:14:31 local@tbird-admin1 postfix/postdrop[10896]: warning: unable to look up public/pickup: No such file or directory\n- 1131524073 2005.11.09 tbird-admin1 Nov 10 00:14:33 local@tbird-admin1 postfix/postdrop[10900]: warning: unable to look up public/pickup: No such file or directory\n- 1131524106 2005.11.09 tbird-admin1 Nov 10 00:15:06 local@tbird-admin1 postfix/postdrop[10910]: warning: unable to look up public/pickup: No such file or directory\n- 1131524107 2005.11.09 tbird-admin1 Nov 10 00:15:07 local@tbird-admin1 postfix/postdrop[10913]: warning: unable to look up public/pickup: No such file or directory\n- 1131524196 2005.11.09 tbird-admin1 Nov 10 00:16:36 local@tbird-admin1 postfix/postdrop[10939]: warning: unable to look up public/pickup: No such file or directory\n- 1131524197 2005.11.09 tbird-admin1 Nov 10 00:16:37 local@tbird-admin1 postfix/postdrop[10943]: warning: unable to look up public/pickup: No such file or directory\n- 1131524199 2005.11.09 tbird-admin1 Nov 10 00:16:39 local@tbird-admin1 postfix/postdrop[10946]: warning: unable to look up public/pickup: No such file or directory\n- 1131524201 2005.11.09 tbird-admin1 Nov 10 00:16:41 local@tbird-admin1 postfix/postdrop[10950]: warning: unable to look up public/pickup: No such file or directory\n- 1131524202 2005.11.09 tbird-admin1 Nov 10 00:16:42 local@tbird-admin1 postfix/postdrop[10953]: warning: unable to look up public/pickup: No such file or directory\n-",
+  "wrap": false
+ },
+ "tears_of_steel": {
+  "caption": "All 216 frames, 9 seconds at 24 fps; the still is frame 108 (source frame 08908). Tears of Steel, © Blender Foundation | mango.blender.org, CC BY 3.0.",
+  "image": "tears_of_steel.webp",
+  "alt": "A film shot: a man holds a robotic hand to his face in front of a street with a pink holographic sign.",
+  "pixelated": false,
+  "video": "tears_of_steel.mp4"
+ },
+ "eroica": {
+  "caption": "Spectrogram of the first 12 seconds, 55 Hz to 7 kHz on a log scale: the two E-flat chords, then the cellos' theme. Musopen, public domain.",
+  "image": "eroica.webp",
+  "alt": "A spectrogram: two bright vertical chord strikes, then horizontal harmonic lines of a melody.",
+  "pixelated": false,
+  "audio": "eroica.mp3"
+ },
+ "qwen_weights": {
+  "caption": "Layer 0's key projection, the first 128 rows by 320 columns; blue is positive, orange negative. Qwen2.5-0.5B, Apache 2.0.",
+  "image": "qwen_weights.webp",
+  "alt": "A heatmap of a weight matrix with horizontal bands of strong positive and negative values.",
+  "pixelated": true
+ }
+}

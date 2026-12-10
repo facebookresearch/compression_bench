@@ -1,0 +1,12 @@
+{#
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  This source code is licensed under the MIT license found in the
+  LICENSE file in the root directory of this source tree.
+#}
+#!/bin/bash
+# Harbor verifier for compression_bench/{{ c.name }}: scores the agent's submission on the full corpus with the image's
+# own scorer, in a fresh container of the task image, and writes /logs/verifier/reward.json.
+exec python3 -I /tests/verify.py --submission {{ submission }} --corpus {{ c.path }} --sha256 {{ c.sha256 }} \
+  --bytes {{ c.size_bytes }} --instruction-limit {{ c.instruction_limit }} --max-memory-bytes {{ max_memory_bytes }} \
+  --timeout-seconds {{ score_timeout_sec }}
