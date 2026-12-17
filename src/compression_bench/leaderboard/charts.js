@@ -13,7 +13,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-const color = (i) => (i == null ? "var(--c-other)" : `var(--c${i + 1})`);
+const color = (i) => (i == null ? "var(--c-other)" : `var(--m${i + 1})`);
 // A thinking level's series wears its model's color, dashed.
 const swatch = (s) =>
   s.dash
@@ -341,8 +341,9 @@ function panels(el, model) {
   });
 }
 
-// The toggle above the table picks the curves as well as the rows: the short list, or every run. On the short list
-// each model has one curve, so a thinking level needs no dashes to tell it from its model.
+// On a corpus page the toggle above the table picks the curves as well as the rows: the short list, or every run. On
+// the short list each model has one curve, so a thinking level needs no dashes to tell it from its model. The overall
+// chart has only the short list.
 const view = (c) =>
   $("#view-all")?.checked
     ? c
@@ -353,7 +354,7 @@ const view = (c) =>
           .map((s) => ({ ...s, dash: false })),
       };
 const draw = {
-  index: () => ttcCard($("#ttc"), view(D)),
+  index: () => ttcCard($("#ttc"), D),
   corpus: () => ttcCard($("#ttc"), view(D)),
   model: () => panels($("#panels"), D),
 }[document.body.dataset.page];

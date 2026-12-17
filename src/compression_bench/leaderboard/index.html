@@ -59,7 +59,7 @@
         </tr>
         {% else %}
         {% set href = "models/" ~ (r.model | urlencode) ~ ".html" %}
-        <tr class="prov-{{ r.provider | lower | replace(" ", "-") }}{% if not r.latest %} extra{% endif %}" data-href="{{ href }}">
+        <tr class="prov-{{ r.provider | lower | replace(" ", "-") }}{% if not r.latest %} extra{% endif %}" style="--p: var(--{{ "m%d" | format(r.color + 1) if r.color is not none else "c-other" }})" data-href="{{ href }}">
           <td><a class="model" href="{{ href }}">{{ r.name.split(" (")[0] }} <span class="effort">({{ r.thinking }}, {{ r.context }})</span></a></td>
           <td class="num score">{% if r.score %}{{ r.score | x }}{% elif r.score is none %}<span class="faint">{{ r.runs | length }}/{{ n }} corpora</span>{% else %}<span class="faint" data-tip="A run with no valid submission scores 0, so the harmonic mean is 0" tabindex="0">invalid on {{ r.scores | select("eq", 0) | list | length }}</span>{% endif %}</td>
           <td class="num tokens">{{ r.tokens | si }}</td>
@@ -70,10 +70,7 @@
     </table>
   </div>
   <p class="board-caption">{{ data.agent }} with {{ budget }} acting limit · Last updated {{ data.generated }}</p>
-  <p class="board-caption">In parentheses: thinking level, context strategy. Truncation: once a prompt passes 160k tokens, the oldest command outputs and turns are
-  dropped. Compaction: the model gets its full published context window, and at 80% of it summarizes its own history
-  to continue from, using {{ data.agent }}'s
-  <a href="https://github.com/SWE-agent/mini-swe-agent/tree/context-management">context-management branch</a>.</p>
+  <p class="board-caption">In parentheses: thinking level, context strategy.</p>
   <div class="files">
     <p class="more"><b>The {{ data.corpora | length }} files</b><a href="corpora.html">All corpora →</a></p>
     <div class="mix" role="group" aria-label="The files by kind">
@@ -91,7 +88,8 @@
   {% if chart.series %}
   <div class="ttc-overall">
     <p class="more"><b>Test-time compute</b></p>
-    <p class="lead-note">Each model's overall score from its best submissions so far, against acting time. All {{ n }}
+    <p class="lead-note">Each model's overall score from its best submissions so far, against acting time, at the
+    thinking level and context strategy the table lists it with. All {{ n }}
     corpora run at once, so 4 h is 4 h on every file; a curve starts once the model has a valid submission on all of
     them.</p>
     <div class="chart-card" id="ttc"></div>
@@ -174,6 +172,19 @@
     bilingual Wikipedia text, a Chinese–English dictionary, minified JavaScript, Linux kernel headers, supercomputer
     logs, raw video frames, 24-bit audio and model weights). And every submission runs on one deterministic WebAssembly
     machine with a fixed instruction budget instead of a host-dependent Linux binary.</p>
+  </details>
+  <details>
+    <summary>Which agent runs the models, and what do the parentheses mean?</summary>
+    <p>Every model runs in <a href="https://github.com/SWE-agent/mini-swe-agent">{{ data.agent }}</a>, which runs the
+    shell commands the model asks for in the offline sandbox until its acting-time limit ({{ budget }}) runs out. Each
+    name on the leaderboard carries its thinking level and context strategy in parentheses. The thinking level is the
+    reasoning effort the run asked for, or its API's default. The latest-models view shows each model at the
+    combination with its best score; all runs lists every one.</p>
+    <p>The context strategy is what happens when the transcript outgrows the prompt. <b>Truncation</b>: once a prompt
+    passes 160k tokens, the oldest command outputs, then the oldest turns, are dropped until it is back near 100k.
+    <b>Compaction</b>: the model gets its full published context window, about 1M tokens for the current models, and at
+    80% of it summarizes its own history, then continues from the summary. Compaction runs use {{ data.agent }}'s
+    <a href="https://github.com/SWE-agent/mini-swe-agent/tree/context-management">context-management branch</a>.</p>
   </details>
   <details>
     <summary>How can I run this myself, and submit to the leaderboard?</summary>

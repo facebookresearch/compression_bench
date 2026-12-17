@@ -50,17 +50,18 @@ PREVIEWS = json.loads((SITE / "previews/previews.json").read_text())
 # Original badges drawn over the text excerpts, hinting at each file's source; inlined without their license comment.
 BADGES = {p.stem: re.sub(r"<!--.*?-->\s*", "", p.read_text(), flags=re.S) for p in (SITE / "badges").glob("*.svg")}
 CHECKPOINT_HOURS = (1, 4, 8, 12)
-# CSS series slot (--c1..--c8) of each current model, fixed so a new model repaints no other; superseded models and
-# models not listed share --c-other.
+# CSS color slot (--m1..--m9) of each current model, on its curves and its row stripe: its provider's hue, a shade per
+# model. Fixed, so a new model repaints no other; superseded models and models not listed share --c-other.
 COLORS = {
     "claude-5-2-fable": 0,
     "claude-5-5-opus": 1,
     "claude-5-5-sonnet": 2,
-    "gemini-4-neon": 3,
-    "gemini-4-carbon": 4,
-    "gpt-6-2-astra": 5,
-    "gpt-6-2-sol": 6,
+    "gpt-6-2-astra": 3,
+    "gpt-6-2-sol": 4,
+    "gemini-4-neon": 5,
+    "gemini-4-carbon": 6,
     "Kimi-K3.1-Pro": 7,
+    "DeepSeek-V4.1-Flash-1214": 8,
 }
 # Earlier generations of a current model line. The short list leaves them out, along with every thinking level of a
 # current model but its best.
@@ -354,11 +355,17 @@ def build(results: Path, out: Path) -> list[Path]:
         return {"name": c["name"], "baselines": baseline_lines(c), "series": series(c["rows"])}
 
     models = [r for r in data["overall"] if not r["base"]]
-    # The overall curve of every model with a run on each corpus, against the baselines' overall scores.
+    # The overall curve of each model on the short list with a run on each corpus, against the baselines' overall
+    # scores. One curve per model, so it goes by the model's name alone; the table gives its thinking level and context
+    # strategy.
     overall = {
         "name": "all corpora",
         "baselines": [[r["name"], r["score"]] for r in data["overall"] if r["base"] and r["score"]],
-        "series": [s for s in series(data["overall"]) if s["curve"]],
+        "series": [
+            s | {"name": s["name"].split(" (")[0], "dash": False}
+            for s in series(data["overall"])
+            if s["curve"] and s["latest"]
+        ],
     }
     pages = {
         "index.html": ("index.html", {"chart": overall}),

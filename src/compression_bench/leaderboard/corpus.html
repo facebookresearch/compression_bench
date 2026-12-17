@@ -55,7 +55,7 @@
       </tr>
       {% else %}
       {% set href = "../models/" ~ (r.model | urlencode) ~ ".html" %}
-      <tr class="prov-{{ r.provider | lower | replace(" ", "-") }}{% if not r.latest %} extra{% endif %}" data-href="{{ href }}">
+      <tr class="prov-{{ r.provider | lower | replace(" ", "-") }}{% if not r.latest %} extra{% endif %}" style="--p: var(--{{ "m%d" | format(r.color + 1) if r.color is not none else "c-other" }})" data-href="{{ href }}">
         <td><a class="model" href="{{ href }}">{{ r.name }}</a></td>
         <td class="num score">{{ r.score | x }}{% if not r.valid %} <span class="invalid">invalid</span>{% endif %}</td>
         <td class="num">{{ r.module_bytes | size if r.module_bytes else "–" }}</td>

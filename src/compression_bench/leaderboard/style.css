@@ -19,22 +19,23 @@
   --accent: #2563eb;
   --accent-soft: #dbe6fe;
   --bad: #dc2626;
-  /* Chart series slots in fixed order (validated light on #fff, dark on #12161f). */
+  /* The bar of files by kind. */
   --c1: #2a78d6;
   --c2: #eb6834;
   --c3: #1baf7a;
   --c4: #eda100;
-  --c5: #e87ba4;
-  --c6: #008300;
-  --c7: #6250d6;
-  --c8: #e34948;
+  /* Each current model's color, on its chart curves and its row stripe: its provider's hue, one shade per model
+     (Fable, Opus, Sonnet; Astra, Sol; Neon, Carbon; Kimi; DeepSeek). Validated on #fff: every check passes. */
+  --m1: #cc8451;
+  --m2: #813822;
+  --m3: #cd3601;
+  --m4: #2ba877;
+  --m5: #0a6f49;
+  --m6: #277bee;
+  --m7: #0547bd;
+  --m8: #9d4391;
+  --m9: #a386d5;
   --c-other: #94a3b8;
-  /* Leaderboard row stripes by provider (validated light on #fff, dark on #12161f). */
-  --p-anthropic: #d4703f;
-  --p-openai: #10a37f;
-  --p-google: #4b7bec;
-  --p-moonshot: #b8408f;
-  --p-deepseek: #3a2fd8;
   --sans:
     Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono:
@@ -58,16 +59,18 @@
   --c2: #d95926;
   --c3: #199e70;
   --c4: #c98500;
-  --c5: #d55181;
-  --c6: #008300;
-  --c7: #9085e9;
-  --c8: #e66767;
+  /* On #12161f the lightness band leaves Opus and Sonnet 14.8 apart (normal vision) and 5.9 for protans, just under
+     the floors of 15 and 6; the legend names every curve. */
+  --m1: #c4824b;
+  --m2: #994d3f;
+  --m3: #e73116;
+  --m4: #0aa97b;
+  --m5: #017655;
+  --m6: #5995e2;
+  --m7: #3961b1;
+  --m8: #c65094;
+  --m9: #915adf;
   --c-other: #64748b;
-  --p-anthropic: #cc6b3d;
-  --p-openai: #1aae88;
-  --p-google: #5b8af0;
-  --p-moonshot: #c24d99;
-  --p-deepseek: #6437ff;
 }
 
 * {
@@ -226,21 +229,6 @@ main {
   text-align: center;
   font-size: 13px;
   color: var(--muted);
-}
-.prov-anthropic {
-  --p: var(--p-anthropic);
-}
-.prov-openai {
-  --p: var(--p-openai);
-}
-.prov-google {
-  --p: var(--p-google);
-}
-.prov-moonshot-ai {
-  --p: var(--p-moonshot);
-}
-.prov-deepseek {
-  --p: var(--p-deepseek);
 }
 tr[class^="prov-"] td:first-child {
   box-shadow: inset 3px 0 0 var(--p, transparent);

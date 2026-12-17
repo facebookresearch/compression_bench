@@ -101,10 +101,10 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     assert [(r["name"], r["thinking"], r["color"], r["dash"]) for r in (b, bmax, a)] == [
         ("Claude Fable 5.2", "default", 0, False),
         ("Claude Fable 5.2 (max)", "max", 0, True),
-        ("GPT-6.2 Sol", "medium", 6, False),
+        ("GPT-6.2 Sol", "medium", 4, False),
     ]
     assert (_r3(a["scores"]), a["provider"], a["color"], [c["name"] for c, _ in a["runs"]]) == (
-        [3.809, None], "OpenAI", 6, ["cedict"]
+        [3.809, None], "OpenAI", 4, ["cedict"]
     )  # fmt: skip
 
     corpora = {c["name"]: c for c in data["corpora"]}
@@ -153,7 +153,7 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     ]
     assert index.index('<div class="files">') < index.index('<div class="ttc-overall">') < index.index("<h2>About</h2>")
     # Thinking and context strategy stay with the model name; the shared agent, the acting limit, the update and what
-    # the parentheses and each context strategy mean sit below the compact table.
+    # the parentheses hold sit below the compact table, and the FAQ explains each context strategy.
     assert 'id="detailed"' not in index and "<th>Agent</th>" not in index and 'class="context"' not in index
     assert "In parentheses: thinking level, context strategy." in index
     assert '<p class="board-caption">mini-SWE-agent with 12h acting limit · Last updated ' in index
@@ -178,16 +178,19 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
         and 'href="models/gpt-6-2-sol.html"' in index
         and "1/2 corpora" in index
     )
-    # Rows carry their provider as a stripe; the provider key stays out of the compact table header.
-    assert '<tr class="prov-anthropic" data-href="models/claude-5-2-fable.html">' in index
+    # Rows carry their model's chart color as a stripe (its provider's hue, a shade per model); the provider key stays
+    # out of the compact table header.
+    assert '<tr class="prov-anthropic" style="--p: var(--m1)" data-href="models/claude-5-2-fable.html">' in index
     # Rows off the short list are marked for CSS to hide until the reader picks every run; the toggle counts them all.
-    assert '<tr class="prov-anthropic extra" data-href="models/claude-5-2-fable-max.html">' in index
+    assert (
+        '<tr class="prov-anthropic extra" style="--p: var(--m1)" data-href="models/claude-5-2-fable-max.html">' in index
+    )
     assert index.count('<div class="view seg" role="radiogroup" aria-label="Rows">') == 1
     assert '<label for="view-all">All runs <span class="count">3</span></label>' in index
     assert 'id="view-latest" value="latest" checked>' in index
     assert "body:has(#view-latest:checked) tr.extra {\n  display: none;\n}" in style
     assert '<span class="providers">' not in index
-    assert index.count("<details>") == 7 and "<h2>About</h2>" in index and re.search(r'src="charts\.js\?v=\w+"', index)
+    assert index.count("<details>") == 8 and "<h2>About</h2>" in index and re.search(r'src="charts\.js\?v=\w+"', index)
     # Every page links the team page: a card per member, a contact, and a citation listing the same people in order.
     team = (out / "team.html").read_text()
     assert '<a href="team.html">Team</a>' in index and 'href="team.html" aria-current="page">Team</a>' in team
@@ -210,13 +213,16 @@ def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> 
     page = (out / "corpora/cedict.html").read_text()
     assert re.search(r'href="\.\./style\.css\?v=\w+"', page) and re.search(r'src="\.\./charts\.js\?v=\w+"', page)
     assert 'href="../models/claude-5-2-fable.html"' in page and 'href="../corpora.html"' in page
-    assert '<tr class="prov-anthropic" data-href="../models/claude-5-2-fable.html">' in page
+    assert '<tr class="prov-anthropic" style="--p: var(--m1)" data-href="../models/claude-5-2-fable.html">' in page
     chart = _chart(page)
     assert (chart["baselines"], [(s["model"], s["dash"], s["latest"]) for s in chart["series"]]) == (
         [["XZ Utils", cs], ["cmix v21", 9_667_667 / 1_374_700]],
         [("claude-5-2-fable", False, True), ("gpt-6-2-sol", False, True), ("claude-5-2-fable-max", True, False)],
     )
-    assert '<tr class="prov-anthropic extra" data-href="../models/claude-5-2-fable-max.html">' in page
+    assert (
+        '<tr class="prov-anthropic extra" style="--p: var(--m1)" data-href="../models/claude-5-2-fable-max.html">'
+        in page
+    )
     assert '<label for="view-all">All runs <span class="count">3</span></label>' in page
     # Scores show four significant figures, the baselines too.
     assert "<dt>XZ Utils</dt><dd>3.463× " in page and "<dt>cmix v21</dt><dd>7.033× " in page and ">6.926×<" in page
@@ -372,6 +378,11 @@ def test_compaction_is_an_entry_of_its_own_and_the_short_list_keeps_the_better(t
     assert '>Gemini 4 Neon <span class="effort">(default, compaction)</span></a>' in index
     assert '>GPT-6.2 Astra <span class="effort">(max, compaction)</span></a>' in index
     assert '>Gemini 4 Neon <span class="effort">(default, truncation)</span></a>' in index
-    assert '<tr class="prov-google extra" data-href="models/gemini-4-neon.html">' in index
+    # The overall chart has one curve per model on the short list, named by the model alone.
+    assert [(s["model"], s["name"], s["dash"]) for s in _chart(index)["series"]] == [
+        ("gemini-4-neon-compaction", "Gemini 4 Neon", False),
+        ("gpt-6-2-astra-max-compaction", "GPT-6.2 Astra", False),
+    ]
+    assert '<tr class="prov-google extra" style="--p: var(--m6)" data-href="models/gemini-4-neon.html">' in index
     model = (tmp_path / "site/models/gemini-4-neon-compaction.html").read_text()
     assert "<h1>Gemini 4 Neon (compaction)</h1>" in model and " · mini-SWE-agent (compaction) · " in model
