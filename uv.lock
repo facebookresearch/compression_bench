@@ -641,7 +641,7 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3" },
     { name = "litellm", marker = "extra == 'agent'", specifier = "<1.106" },
     { name = "matplotlib", marker = "extra == 'plot'", specifier = ">=3.8" },
-    { name = "mini-swe-agent", marker = "extra == 'agent'", specifier = ">=2.2" },
+    { name = "mini-swe-agent", marker = "extra == 'agent'", git = "https://github.com/SWE-agent/mini-swe-agent?rev=dec50e1438374a56a62d85e27f6d51db5bed3c27" },
     { name = "pillow", marker = "extra == 'corpora'", specifier = ">=10" },
     { name = "pyarrow", marker = "extra == 'corpora'", specifier = ">=15" },
     { name = "rich", specifier = ">=13" },
@@ -655,7 +655,7 @@ provides-extras = ["agent", "corpora", "scorer", "plot"]
 dev = [
     { name = "litellm", specifier = "<1.106" },
     { name = "matplotlib", specifier = ">=3.8" },
-    { name = "mini-swe-agent", specifier = ">=2.2" },
+    { name = "mini-swe-agent", git = "https://github.com/SWE-agent/mini-swe-agent?rev=dec50e1438374a56a62d85e27f6d51db5bed3c27" },
     { name = "pytest", specifier = ">=8" },
     { name = "wasmtime", specifier = "==49.0.0" },
     { name = "ziglang", specifier = "==0.16.0" },
@@ -2199,7 +2199,7 @@ wheels = [
 [[package]]
 name = "mini-swe-agent"
 version = "2.4.6"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/SWE-agent/mini-swe-agent?rev=dec50e1438374a56a62d85e27f6d51db5bed3c27#dec50e1438374a56a62d85e27f6d51db5bed3c27" }
 dependencies = [
     { name = "datasets" },
     { name = "jinja2" },
@@ -2216,10 +2216,6 @@ dependencies = [
     { name = "tenacity" },
     { name = "textual" },
     { name = "typer" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/f0/ad/34da734871a702f815b75fb9f997e2fb75091736ba8ed16e4c318b558257/mini_swe_agent-2.4.6.tar.gz", hash = "sha256:0532c8193a763409fa52bb2b5a5d7ac9052dcb1c2cae43945b14b1b7f6ba869a", size = 67060, upload-time = "2026-07-23T03:13:01.113Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a2/00/a2f454775f69f540ab529c5f5e35d672f6491f0e6edab7cb196a0d2a0e2e/mini_swe_agent-2.4.6-py3-none-any.whl", hash = "sha256:a35463c553ac825c7773b03cfa69cd44958e3af20155dcc5711fdf9e4c67cd54", size = 115037, upload-time = "2026-07-23T03:12:59.856Z" },
 ]
 
 [[package]]

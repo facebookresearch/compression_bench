@@ -95,6 +95,21 @@ class ResponseModel(LitellmResponseModel):
             stateless = [{k: v for k, v in m.items() if k != "id"} for m in messages if m.get("type") != "reasoning"]
             return super()._query(stateless, **kwargs)
 
+    def summarize(self, messages: list[dict]) -> dict:
+        """Plain-text reply for context compaction, which mini-swe-agent does not offer for the Responses API."""
+        for attempt in retry(logger=logging.getLogger("response_model"), abort_exceptions=self.abort_exceptions):
+            with attempt:
+                response = self._query(self._prepare_messages_for_api(messages), tool_choice="none").model_dump()
+        GLOBAL_MODEL_STATS.add(0.0)
+        text = "".join(
+            c["text"]
+            for i in response["output"]
+            if i["type"] == "message"
+            for c in i["content"]
+            if c["type"] == "output_text"
+        )
+        return {"role": "assistant", "content": text, "extra": {"response": response, "cost": 0.0}}
+
 
 class RejectedRequest(Exception):
     """A 4xx other than 408 or 429: the request itself is wrong, so retrying it cannot help."""
@@ -235,6 +250,10 @@ class RunConfig:
     container_cpus: float = 0
     snapshot_interval_sec: float = 60
     context_window_tokens: int = 200_000
+    # "" keeps the harness's own truncation; "truncate" or "compact" hands the context to mini-swe-agent's context
+    # management (its context-management branch), triggered at this fraction of the window.
+    context_strategy: str = ""
+    context_threshold: float = 0.8
     max_observation_length: int = 12_000
     executable: str = "docker"
     model_kwargs: dict | None = None
@@ -260,12 +279,27 @@ class CompressionBenchAgent(DefaultAgent):
         # (acting seconds elapsed, tokens) per model call, for the token-cost axis of the TTC curve.
         self.calls: list[tuple[float, int]] = []
         self.history: list[dict] = []
+        if self.config.context_strategy == "compact":
+            summarize = model.summarize
+
+            def counted(messages: list[dict]) -> dict:
+                reply = summarize(messages)
+                self.calls.append((time.monotonic() - self.start, _call_tokens(reply)))
+                return reply
+
+            model.summarize = counted
 
     def add_messages(self, *messages: dict) -> list[dict]:
-        # A resumed run starts from its saved transcript instead of the system and task messages.
-        if self.history:
-            messages, self.history = tuple(self.history), []
-        return super().add_messages(*messages)
+        # A resumed run starts from its saved transcript instead of the system and task messages, and sends what the
+        # crashed run sent: everything from its last compaction summary on.
+        if not self.history:
+            return super().add_messages(*messages)
+        messages, self.history = tuple(self.history), []
+        added = super().add_messages(*messages)
+        self._context_start = max(
+            (i for i, m in enumerate(self.messages) if "compaction" in m.get("extra", {})), default=self._context_start
+        )
+        return added
 
     def remaining(self) -> float:
         return self.config.act_time_budget_sec - (time.monotonic() - self.start)
@@ -273,7 +307,8 @@ class CompressionBenchAgent(DefaultAgent):
     def query(self) -> dict:
         if self.remaining() <= 0:
             raise LimitsExceeded({"role": "exit", "content": "TimeBudget", "extra": {"exit_status": "TimeBudget"}})
-        self._truncate_context()
+        if self.config.context_strategy == "none":
+            self._truncate_context()
         try:
             message = super().query()
         except FormatError as e:
@@ -427,6 +462,15 @@ def run(config: RunConfig, out: Path) -> dict:
         block_idle_waits=config.block_idle_waits,
         command_timeout_sec=config.command_timeout_sec,
         context_window_tokens=config.context_window_tokens,
+        **(
+            {
+                "context_strategy": config.context_strategy,
+                "context_window": config.context_window_tokens,
+                "context_threshold": config.context_threshold,
+            }
+            if config.context_strategy
+            else {}
+        ),
     )
     agent.extra_template_vars["max_observation_length"] = config.max_observation_length
     if config.workspace:
@@ -454,6 +498,8 @@ def run(config: RunConfig, out: Path) -> dict:
                 "block_idle_waits": config.block_idle_waits,
                 "model_kwargs": config.model_kwargs or {},
                 "container_cpus": config.container_cpus,
+                "context_strategy": config.context_strategy,
+                "context_window_tokens": config.context_window_tokens,
             }
             | ({"resumed_at_sec": round(agent.calls[-1][0])} if config.resume else {}),
             indent=2,

@@ -91,6 +91,10 @@ def run(
         None, help="Crashed run's OUTPUT/<corpus> directory to continue: its transcript, snapshots and time used"
     ),
     workspace: Path | None = typer.Option(None, help="Directory to copy into /workspace first, e.g. the crashed run's"),
+    context_strategy: str = typer.Option(
+        "", help="truncate or compact: mini-swe-agent's context management instead of the harness's truncation"
+    ),
+    context_window: int = typer.Option(200_000, help="Context window in tokens"),
     image: str = ImageOpt,
     executable: str = ExecutableOpt,
 ) -> None:
@@ -111,6 +115,8 @@ def run(
         container_cpus=container_cpus,
         resume=resume,
         workspace=workspace,
+        context_strategy=context_strategy,
+        context_window_tokens=context_window,
     )
     console.print(run_agent(config, output / corpus))
 

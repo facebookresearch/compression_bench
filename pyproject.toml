@@ -43,3 +43,7 @@ line-length = 120
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# `run --context-strategy compact` needs mini-swe-agent's context-management branch, not yet released.
+[tool.uv.sources]
+mini-swe-agent = { git = "https://github.com/SWE-agent/mini-swe-agent", rev = "dec50e1438374a56a62d85e27f6d51db5bed3c27" }
