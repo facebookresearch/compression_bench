@@ -172,12 +172,28 @@ def aggregate(curves: list[list[list]]) -> list[list[float | None]]:
 TOOLS = {"xz -9e": "XZ Utils", "flac -8 -e -p": "FLAC", "OpenZL -l 9": "OpenZL"}
 
 
-def baselines(corpus: Corpus) -> list[dict]:
-    """xz on every corpus, then the corpus's own reference codec and cmix where measured. All are raw streams with no
-    decoder except the Hutter Prize record."""
+def baselines(corpus: Corpus, results: Path) -> list[dict]:
+    """Unranked comparisons, separate from the reference used to compute agent rewards."""
     sizes = [("xz -9e", corpus.xz_bytes)]
     sizes += [(corpus.reference_name, corpus.reference_bytes)] if corpus.reference_name != "xz -9e" else []
     sizes += [("cmix v21", corpus.cmix_bytes)] if corpus.cmix_bytes else []
+    for path in sorted((results / corpus.name / "baselines").glob("*.json")):
+        record = json.loads(path.read_text())
+        score = record["score"]
+        if (
+            score["machine_version"] != MACHINE_VERSION
+            or not score["valid"]
+            or not score["correct"]
+            or score["prefix"] is not None
+            or score["output_sha256"] != corpus.sha256
+            or score["mismatched_bytes"] != 0
+            or score["output_bytes"] != corpus.size_bytes
+            or score["instruction_limit"] != corpus.instruction_limit
+            or score["instructions"] > corpus.instruction_limit
+            or score["max_memory_bytes"] > 10**10
+        ):
+            raise ValueError(f"Invalid baseline score in {path}")
+        sizes.append((record["name"], score["module_bytes"]))
     return [
         {"name": TOOLS.get(n, n), "command": n if n in TOOLS else None, "bytes": b, "score": corpus.size_bytes / b}
         for n, b in sizes
@@ -255,7 +271,7 @@ def site_data(results: Path) -> dict:
                     "curve": curve,
                 }
             )
-        bases = baselines(corpus)
+        bases = baselines(corpus, results)
         rows += [
             {
                 "base": True,

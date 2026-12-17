@@ -7,6 +7,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from compression_bench.corpora import CORPORA
 from compression_bench.leaderboard import TEAM, build, short_list, site_data
 
@@ -50,6 +52,35 @@ def _r3(values: list[float | None]) -> list[float | None]:
 
 def _chart(page: str) -> dict:
     return json.loads(re.search(r'<script id="chart-data" type="application/json">(.*?)</script>', page, re.DOTALL)[1])
+
+
+def test_external_wasm_baseline_is_unranked_and_corpus_only(tmp_path: Path) -> None:
+    results = tmp_path / "results"
+    _write(results, {"qwen_weights/agent": _record("gpt-6-2-sol", 12, [(12, 1.0)], 660_000_000, "qwen_weights")})
+
+    def standings() -> list[tuple[str, int | None, float]]:
+        return [(r["model"], r["rank"], r["score"]) for r in site_data(results)["overall"]]
+
+    before = standings()
+    path = Path(__file__).parents[1] / "results/qwen_weights/baselines/row_prediction.json"
+    record = json.loads(path.read_text())
+    baseline = results / "qwen_weights/baselines/test.json"
+    baseline.parent.mkdir()
+    baseline.write_text(json.dumps(record))
+
+    data = site_data(results)
+    assert standings() == before
+    assert data["files"] == 1
+    qwen = next(c for c in data["corpora"] if c["name"] == "qwen_weights")
+    row = next(r for r in qwen["rows"] if r["name"] == record["name"])
+    assert row["base"] and row["rank"] is None
+    assert row["score"] == CORPORA["qwen_weights"].size_bytes / record["score"]["module_bytes"]
+    assert [r["rank"] for r in qwen["rows"] if not r["base"]] == [1]
+
+    record["score"]["prefix"] = 1024
+    baseline.write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="Invalid baseline score"):
+        site_data(results)
 
 
 def test_site_ranks_one_run_per_model_overall_and_per_corpus(tmp_path: Path) -> None:

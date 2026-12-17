@@ -201,8 +201,10 @@ uv run compression-bench export runs/mine</code></pre>
     every corpus. Corpus pages add a strong standard codec where the modality has one (lossless WebP from libwebp 1.5.0
     for <code>tears_of_steel</code>, FLAC 1.4.3 (<code>flac -8 -e -p</code>) for <code>eroica</code> and OpenZL
     0.3.0 (<code>-l 9</code>) for <code>qwen_weights</code>), the Hutter Prize record for <code>enwik9</code>, and <code>cmix v21</code> where it has
-    been measured. Apart from the Hutter Prize record these are raw streams with no decoder, which flatters them
-    slightly.</p>
+    been measured. Of these, only the Hutter Prize record includes a decoder.</p>
+    <p>The <a href="{{ data.repo }}/blob/main/results/qwen_weights/baselines/row_prediction.json">external row
+    predictor</a> on <code>qwen_weights</code> includes its Wasm decoder. It was developed collaboratively outside
+    the timed agent environment and is shown as an unranked comparison.</p>
     <p>There is no fixed maximum. The best possible score on a corpus is its size divided by the size of the
     shortest <code>{{ data.machine }}</code> program that prints it, which is the corpus's Kolmogorov complexity on that
     machine, and no algorithm can compute it. For a practical marker, the best agent runs already beat

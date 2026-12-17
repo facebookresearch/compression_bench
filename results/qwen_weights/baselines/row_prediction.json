@@ -1,0 +1,25 @@
+{
+  "name": "Row prediction (external)",
+  "version": "v3",
+  "method": "Predict each row from earlier rows. Online covariance and regression models and small stored networks predict a distribution over exact bfloat16 values for entropy coding. The module includes all predictor data and the decoder.",
+  "development": "Collaborative, human-directed development with multiple coding agents, network access and GPU training outside the timed agent environment.",
+  "verification": "Local run of unmodified score.py with Wasmtime 49.0.0. The module contains the compressed corpus and is not included in this repository.",
+  "module_sha256": "d8c7635a5937ab0ac1fe61299da31dc8e66cb1b9fe8721f096e852eae8f625db",
+  "score": {
+    "machine_version": "compression_bench/wasm-1",
+    "valid": true,
+    "correct": true,
+    "module_bytes": 627311836,
+    "expected_bytes": 988097824,
+    "prefix": null,
+    "instruction_limit": 10000000000000,
+    "max_memory_bytes": 10000000000,
+    "instructions": 9686399680997,
+    "output_bytes": 988097824,
+    "mismatched_bytes": 0,
+    "first_mismatch_offset": null,
+    "output_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+    "seconds": 1689.991,
+    "error": null
+  }
+}
